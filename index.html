@@ -318,11 +318,11 @@ const LAYOUT_LABEL={'1':'1칸','2':'좌우 2칸','2v':'위아래 2칸','3':'3칸
 const LAYOUT_N={'1':1,'2':2,'2v':2,'3':3,'4':4,'5':5};
 
 /* ---- 보고서 종류(기본 페이지 세트) ---- */
-const sec1='운영 결과',sec2='노출 현황',sec3='채용관 홍보';
+const sec4='기업별 채용 통계',sec1='운영 결과',sec2='노출 현황',sec3='채용관 홍보';
 const imgPage=(sec,idx,layout,caps)=>{const p=mkPage('image',{section:sec,idx,layout,title:''});p._caps=caps;return p};
 function presetPages(kind){
   if(kind==='youth')return [mkPage('cover'),mkPage('index'),mkPage('ops',{section:sec1,idx:'개요 및 분석 결과\n기간별 운영 통계',parts:['overview','period']}),mkPage('yoy',{section:sec1,idx:'전년 동월 대비'}),mkPage('exp1',{section:sec2}),mkPage('exp2',{section:sec2}),mkPage('exp3',{section:sec2}),mkPage('promoA',{section:sec3}),mkPage('promoB',{section:sec3})];
-  if(kind==='venture')return [mkPage('cover'),mkPage('index'),mkPage('ops',{section:sec1,idx:'개요 및 분석 결과\n기간별 운영 통계',parts:['overview','period']}),mkPage('lowApply',{section:sec1,idx:'지원자 미달 기업'}),mkPage('stats1',{section:sec1,idx:'기업 기준별 통계'}),mkPage('stats2',{section:sec1}),mkPage('stats3',{section:sec1}),mkPage('invite',{section:sec1,idx:'이직제안 사용 현황'}),mkPage('exp1',{section:sec2}),mkPage('exp2',{section:sec2}),mkPage('exp3',{section:sec2}),mkPage('promoA',{section:sec3}),mkPage('promoB',{section:sec3,on:false})];
+  if(kind==='venture')return [mkPage('cover'),mkPage('index'),mkPage('ops',{section:sec1,idx:'개요 및 분석 결과\n기간별 운영 통계',parts:['overview','period']}),mkPage('lowApply',{section:sec4,idx:'지원자 미달 기업'}),mkPage('stats1',{section:sec4,idx:'기업 기준별 통계'}),mkPage('stats2',{section:sec4}),mkPage('stats3',{section:sec4}),mkPage('invite',{section:sec4,idx:'이직제안 사용 현황'}),mkPage('exp1',{section:sec2}),mkPage('exp2',{section:sec2}),mkPage('exp3',{section:sec2}),mkPage('promoA',{section:sec3}),mkPage('promoB',{section:sec3,on:false})];
   // single: 세로형 개별 채용관
   return [mkPage('cover'),mkPage('index',{on:false}),mkPage('ops',{section:sec1,idx:'개요 및 분석 결과\n채용관 유입 분석',parts:['overview','inflow']}),
     CAT.newco.make(sec1,'신규 참여기업 현황'),CAT.promo.make(sec1,'홍보 현황'),
@@ -695,9 +695,10 @@ PG.cover=o=>{
   return a;
 };
 PG.index=o=>{
-  const ln=[{t:'INDEX',fs:27,b:1,lh:1.6,mb:16}];
-  o.lines.forEach(l=>ln.push(l.lv3?{t:l.t,fs:13,pl:62,lh:1.7,col:'555555'}:l.sub?{t:l.t,fs:15,pl:30,lh:1.9}:{t:l.t,fs:21,b:1,mt:14,lh:1.5}));
-  return hdrP('').concat([{k:'lines',x:62,y:DM.land?126:170,w:DM.w-124,h:DM.h-250,lines:ln,blue:1}]);
+  const ln=[{t:'INDEX',fs:36,b:1,lh:1.5,mb:24}];
+  o.lines.forEach(l=>ln.push(l.lv3?{t:l.t,fs:14,pl:76,lh:1.8,col:'666666'}:l.sub?{t:l.t,fs:18,pl:38,lh:2.0}:{t:l.t,fs:25,b:1,mt:26,lh:1.5,col:BLUE}));
+  const a=hdrP('');a.push({k:'rect',x:DM.x0+33,y:DM.land?132:176,w:56,h:5,fill:BLUE});
+  return a.concat([{k:'lines',x:DM.x0+33,y:DM.land?146:190,w:DM.w-2*DM.x0-66,h:DM.h-250,lines:ln}]);
 };
 const INFLOW_NOTES=['PC/Mobile 채용관 방문자 수','공고 등록 계수','채용관을 통해 공고를 등록한 기업 수\n(사업자번호 기준)','PC/Mobile 공고 지원 횟수\n- 사람인 온라인 입사지원에 한하여 확인 가능 (이메일, 홈페이지, 전화, fax, 우편접수 확인불가)','월 합계 (PC+모바일)\nPC/Mobile 공고 조회 수'];
 const avgFmt=v=>{if(!Number.isFinite(v))return '-';return v<10?(Math.round(v*10)/10).toLocaleString('en-US'):Math.round(v).toLocaleString('en-US')};
@@ -795,8 +796,18 @@ PG.text=o=>{
   return hdrP(headT(o)).concat(subLabel(o),[{k:'lines',x:DM.x0,y:DM.cy+40,w:DM.cw,h:DM.bot-DM.cy-40,lines:ln}]);
 };
 PG.note=o=>{
-  const a=hdrP(headT(o));
-  a.push({k:'text',x:40,y:DM.cy+60,w:DM.w-80,h:DM.bot-DM.cy-120,t:o.pg.body,fs:o.pg.title?30:32,b:1,ff:'t',al:'center',va:'middle'});return a;
+  const closing=!o.pg.section;
+  if(closing){
+    const a=[{k:'img',src:A.swirl,x:0,y:DM.h-(DM.land?267:400),w:DM.land?136:204,h:DM.land?267:400},{k:'img',src:A.logo_gray,x:DM.w-(DM.land?107:125),y:DM.land?10:16,w:97,h:Math.round(97/A.logo_ar)}];
+    a.push({k:'text',x:40,y:DM.h/2-70,w:DM.w-80,h:90,t:o.pg.body,fs:DM.land?46:40,b:1,ff:'t',al:'center',va:'middle'});
+    const lw=150,lh=Math.round(lw/A.logo_ar);a.push({k:'img',src:A.logo_blue,x:(DM.w-lw)/2,y:DM.h/2+50,w:lw,h:lh});
+    return a;
+  }
+  const a=hdrP(headT(o)),bw=Math.min(DM.cw-80,560),bh=DM.land?190:210,bx=(DM.w-bw)/2,by=(DM.cy+DM.bot)/2-bh/2;
+  a.push({k:'rect',x:bx,y:by,w:bw,h:bh,fill:'F3F6FE'});a.push({k:'rect',x:bx,y:by,w:6,h:bh,fill:BLUE});
+  a.push({k:'text',x:bx+30,y:by+24,w:bw-60,h:bh-90,t:o.pg.body,fs:30,b:1,ff:'t',al:'center',va:'middle'});
+  if(/엑셀|첨부/.test(o.pg.body))a.push({k:'text',x:bx+30,y:by+bh-58,w:bw-60,h:34,t:'세부 데이터는 별도로 첨부된 엑셀 파일에서 확인해 주세요.',fs:15,col:'555555',al:'center',va:'middle'});
+  return a;
 };
 function imgGeo(pg){
   const L=pg.layout||'2',cw=DM.cw,x0=DM.x0,left=!DM.land;
@@ -867,21 +878,21 @@ function dimTables(a,x,y,title,dim,order,key){
   });
   return y;
 }
-const statTitle=(o)=>subT(o,0,`기업 기준별 통계 (공고게재기업 ${fmt(S.co.n)}개사 / 평균 입사지원 ${fmt(S.co.avg)}건)`);
-PG.stats1=o=>{const a=hdrP(headT(o));a.push(lbl(statTitle(o),DM.cy,16));let y=DM.cy+36;
+const statTitle=(o,first)=>(first?subT(o,0,'기업 기준별 통계'):'기업 기준별 통계 (계속)')+` · 공고게재기업 ${fmt(S.co.n)}개사 / 평균 입사지원 ${fmt(S.co.avg)}건`;
+PG.stats1=o=>{const a=hdrP(headT(o));a.push(lbl(statTitle(o,true),DM.cy,16));let y=DM.cy+36;
   y=dimTables(a,DM.x0,y,'ㄱ. 지역별','region',null,r=>r.region);y+=12;dimTables(a,DM.x0,y,'ㄴ. 매출별','sales',SALES,r=>r.sales);return a};
-PG.stats2=o=>{const a=hdrP(headT(o));a.push(lbl(statTitle(o),DM.cy,16));let y=DM.cy+36;
+PG.stats2=o=>{const a=hdrP(headT(o));a.push(lbl(statTitle(o,false),DM.cy,16));let y=DM.cy+36;
   y=dimTables(a,DM.x0,y,'ㄷ. 업력별','age',AGES,r=>r.age);y+=12;dimTables(a,DM.x0,y,'ㄹ. 종업원규모별','emp',EMPS,r=>empLabel(r.emp));return a};
 PG.stats3=o=>{
-  const a=hdrP(headT(o));a.push(lbl(statTitle(o),DM.cy,16));
+  const a=hdrP(headT(o));a.push(lbl(statTitle(o,false),DM.cy,16));
   a.push({k:'text',x:DM.x0,y:DM.cy+36,w:300,h:24,t:'ㅁ. 업종별',fs:16,b:1,ff:'t',va:'middle'});
   const w=Math.floor((DM.cw-24)/2);
   [['lo','- 평균 미만 기업',0],['hi','- 평균 이상 기업',1]].forEach(([g,name,i])=>{
     const x=DM.x0+i*(w+24),y=DM.cy+66,cs=catStats(S.co.rows.filter(r=>r.grp===g),r=>r.ind,null).slice(0,10);
     a.push({k:'text',x,y,w,h:20,t:name,fs:13,b:1,ff:'t',va:'middle'});
     const rows=[[TH('구분'),TH('공고 수'),TH('입사지원 수')]];
-    for(let k=0;k<10;k++){const c=cs[k];rows.push([cell(c?c.c:'-',{al:'left'}),cell(c?fmt(c.n):'-'),cell(c?fmt(c.a):'-')])}
-    a.push(tbl(x,y+24,[w-190,90,100],rows,[30].concat(Array(10).fill(30)),{fs:12}));
+    cs.forEach(c=>rows.push([cell(c.c,{al:'left'}),cell(fmt(c.n)),cell(fmt(c.a))]));if(!cs.length)rows.push([cell('-',{al:'left'}),cell('-'),cell('-')]);
+    a.push(tbl(x,y+24,[w-190,90,100],rows,[32].concat(Array(rows.length-1).fill(32)),{fs:12.5}));
   });
   return a;
 };
@@ -900,13 +911,13 @@ PG.lowApply=o=>{
   a.push(tbl(x,y2+28,[cw-300,150,150],r2,[28].concat(low.map(()=>rh)),{fs:12}));return a;
 };
 PG.invite=o=>{
-  const a=hdrP(headT(o)),list=S.invite.slice(0,30);
+  const a=hdrP(headT(o)),list=S.invite.slice(0,30),per=Math.max(1,Math.min(10,Math.ceil(list.length/3)));
   a.push(lbl(subT(o,0,'이직제안 사용 현황 (헤드헌팅 기업 이용건수 제외)'),DM.cy,16));
   const w=Math.floor((DM.cw-40)/3);
   [0,1,2].forEach(i=>{
-    const rows=[[TH('기업명'),TH('사용 건수')]];
-    for(let k=0;k<10;k++){const c=list[i*10+k];rows.push([cell(c?c.name:'-'),cell(c?fmt(c.n):'-')])}
-    a.push(tbl(DM.x0+i*(w+20),DM.cy+44,[w-90,90],rows,[34].concat(Array(10).fill(34)),{fs:12}));
+    const part=list.slice(i*per,i*per+per);if(!part.length)return;
+    const rows=[[TH('기업명'),TH('사용 건수')]].concat(part.map(c=>[cell(c.name),cell(fmt(c.n))]));
+    a.push(tbl(DM.x0+i*(w+20),DM.cy+44,[w-90,90],rows,[34].concat(part.map(()=>34)),{fs:12.5}));
   });
   return a;
 };

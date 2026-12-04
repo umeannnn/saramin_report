@@ -52,6 +52,7 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 .step>summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:6px;border-radius:8px}
 .step>summary::-webkit-details-marker{display:none}
 .step>summary::after{content:"▾";margin-left:auto;color:var(--muted);font-size:12px}
+.btn.danger{color:var(--err);border-color:var(--err)}
 .step:not([open])>summary::after{content:"▸"}
 .step[open]>summary{margin-bottom:10px}
 .step>summary>h2{margin-bottom:0;font-size:14.5px;font-weight:700;display:flex;gap:8px;align-items:baseline;margin-bottom:10px}
@@ -180,6 +181,10 @@ details.more>summary::before{content:'▸ ';color:var(--accent)}details.more[ope
 <main class="wrap layout">
 <section class="panel" id="panel">
 
+  <details class="step" id="stepSaved"><summary><h2>보고서 저장 · 불러오기 <small>이 브라우저에 보관돼요</small></h2></summary>
+    <div class="addrow" style="margin-bottom:8px"><input type="text" id="saveName" class="sel" placeholder="저장할 이름 (예: 11월 벤처기업협회)" style="flex:1;min-width:0"><button class="btn primary sm" id="btnSave" type="button">저장</button></div>
+    <div id="savedList" class="files"></div>
+  </details>
   <details class="step" open><summary><h2><span class="n">1</span>로우데이터 업로드 <small>.xlsx · 여러 파일 가능</small></h2></summary>
     <label class="drop" id="drop" tabindex="0">
       <b>엑셀 파일을 끌어놓거나 눌러서 선택</b>
@@ -196,8 +201,8 @@ details.more>summary::before{content:'▸ ';color:var(--accent)}details.more[ope
     <button class="btn sm ghost" id="btnApplyPreset" type="button">전체 비우기</button></div>
     <div id="pageList"></div>
     <div class="addrow" style="flex-wrap:wrap"><select id="addSec" aria-label="대분류 선택" style="flex:1 1 130px"></select><select id="addKind" aria-label="소분류(템플릿) 선택" style="flex:2 1 200px"></select><button class="btn sm" id="btnAddPage" type="button">항목 추가</button></div>
-    <p class="hint" style="margin-top:6px">대분류 → 소분류를 고르면 해당 템플릿이 추가되고, 올린 엑셀·이미지가 자동으로 채워집니다. 엑셀은 A열 대분류, B열 소분류(C열에 양식 이름을 적으면 직접 지정).</p>
-    <details class="nm" style="margin-top:8px"><summary>목록에 없는 항목을 직접 입력해서 추가</summary>
+    <p class="hint" style="margin-top:6px">처음에는 목록이 비어 있어요. 아래 '항목 추가'에서 대분류 · 소분류 · 양식을 입력해 추가하면 페이지가 만들어지고, 그 항목이 위 목록에도 저장됩니다. 올린 엑셀·이미지는 자동으로 채워져요.</p>
+    <details class="nm" style="margin-top:8px" open><summary>항목 추가 (대분류 · 소분류 · 양식 직접 입력)</summary>
       <div class="grid2" style="margin-top:8px"><label class="f"><span>대분류</span><input type="text" id="manSec" placeholder="예: 운영 결과"></label><label class="f"><span>소분류 (없으면 비워두기)</span><input type="text" id="manName" placeholder="예: 월별 추이"></label>
       <label class="f wide"><span>양식(템플릿)</span><select class="sel" id="manTpl"></select></label></div>
       <button class="btn sm" id="btnManual" type="button" style="margin-top:8px">직접 추가</button></details>
@@ -1113,17 +1118,7 @@ CAT.index={label:'목차(INDEX)',group:'표지·목차',make:()=>mkPage('index')
 CAT.expo={label:'노출 현황 (방향에 맞는 캡처 페이지 세트)',group:'노출 현황',make:(sec)=>portrait()?[CAT.pcPlat.make(sec),CAT.pcHome.make(sec),CAT.pcRight.make(sec),CAT.mob3.make(sec)]:[mkPage('exp1',{section:sec}),mkPage('exp2',{section:sec}),mkPage('exp3',{section:sec})]};
 CAT.promoSet={label:'채용관 홍보 (발송 현황 + 완료 링크)',group:'채용관 홍보',make:(sec)=>portrait()?[mkPage('table',{section:sec,idx:'',data:'구분\t발송일\t발송 건수\n타겟메일\t\t\n푸쉬알림\t\t',lead:true}),CAT.promo.make(sec,'')]:[mkPage('promoA',{section:sec}),mkPage('promoB',{section:sec})]};
 CAT.bizStats={label:'기업별 채용 통계 (데이터 있으면 자동, 없으면 엑셀 별도 첨부)',group:'기업별 채용 통계',make:(sec)=>[mkPage('lowApply',{section:sec,idx:'지원자 미달 기업'}),mkPage('stats1',{section:sec,idx:'기업 기준별 통계'}),mkPage('stats2',{section:sec}),mkPage('stats3',{section:sec}),mkPage('invite',{section:sec,idx:'이직제안 사용 현황'}),mkPage('note',{section:sec,body:'엑셀 별도 첨부',when:'noco'})]};
-const defaultCatalog=()=>[
-  {sec:'표지·목차',name:'표지',tpl:'cover'},
-  {sec:'표지·목차',name:'목차',tpl:'index'},
-  {sec:'운영 결과',name:'개요 및 분석 결과',tpl:'opsOverview'},
-  {sec:'운영 결과',name:'채용관 유입 분석',tpl:'opsInflow'},
-  {sec:'운영 결과',name:'신규 참여기업 현황',tpl:'newco'},
-  {sec:'운영 결과',name:'홍보 현황',tpl:'promo'},
-  {sec:'운영 결과',name:'기간별 운영 통계',tpl:'opsPeriod'},
-  {sec:'기업별 채용 통계',name:'',tpl:'bizStats'},
-  {sec:'노출 현황',name:'',tpl:'expo'},
-  {sec:'채용관 홍보',name:'',tpl:'promoSet'}];
+const defaultCatalog=()=>[];
 S.catalog=defaultCatalog();
 try{const j=JSON.parse(ls.get('rb.catalog2')||'null');if(Array.isArray(j)&&j.length&&j.every(x=>x&&CAT[x.tpl]))S.catalog=j}catch(e){}
 const TPL_WORDS=[[/개요|분석\s*결과/,'opsOverview'],[/유입/,'opsInflow'],[/기간별|운영\s*통계/,'opsPeriod'],[/전년/,'yoy'],[/미달/,'lowApply'],[/지역|매출/,'stats1'],[/업력|종업원/,'stats2'],[/업종/,'stats3'],[/기업별\s*채용|기업.*통계/,'bizStats'],[/이직|제안/,'invite'],[/신규.*(기업|참여)/,'newco'],[/홍보\s*현황/,'promo'],[/채용관\s*홍보/,'promoSet'],[/발송/,'promoA'],[/완료|링크/,'promoB'],[/노출/,'expo'],[/플래티넘|빅\s*배너/,'pcPlat'],[/모바일|mobile/i,'mob3'],[/표|테이블|명단|리스트/,'fTable'],[/이미지|캡처|배너|사진/,'fImage'],[/별도|첨부/,'fNote'],[/감사|마무리/,'thanks']];
@@ -1132,7 +1127,7 @@ function tplKey(v){const t=String(v||'').trim();if(!t)return null;if(CAT[t])retu
   for(const [re,k] of TPL_WORDS)if(re.test(t))return k;return null}
 function renderCatalog(){
   const secs=[...new Set(S.catalog.map(c=>c.sec))],cur=$('#addSec').value;
-  $('#addSec').innerHTML=secs.map(x=>`<option value="${esc(x)}">${esc(x)}</option>`).join('');
+  $('#addSec').innerHTML=secs.length?secs.map(x=>`<option value="${esc(x)}">${esc(x)}</option>`).join(''):'<option value="">(목록 비어 있음 — 아래 항목 추가)</option>';
   if(secs.includes(cur))$('#addSec').value=cur;fillKinds();
 }
 function fillKinds(){const sec=$('#addSec').value;$('#addKind').innerHTML=S.catalog.map((c,i)=>({c,i})).filter(o=>o.c.sec===sec).map(o=>`<option value="${o.i}">${esc(o.c.name||(CAT[o.c.tpl]?CAT[o.c.tpl].label.replace(/\s*\(.*\)$/,''):o.c.sec))}</option>`).join('')}
@@ -1161,7 +1156,8 @@ function buildManual(){$('#manTpl').innerHTML=Object.keys(CAT).map(k=>`<option v
 $('#btnManual').onclick=()=>{
   const sec=$('#manSec').value.trim(),name=$('#manName').value.trim(),tpl=$('#manTpl').value;
   if(!sec&&!name&&!['thanks'].includes(tpl)){toast('대분류나 소분류를 입력해 주세요.');return}
-  addByTemplate(tpl,sec,name);$('#manName').value='';
+  if(!S.catalog.some(c=>c.sec===sec&&c.name===name&&c.tpl===tpl)){S.catalog.push({sec,name,tpl});ls.set('rb.catalog2',JSON.stringify(S.catalog))}
+  renderCatalog();addByTemplate(tpl,sec,name);$('#manName').value='';
 };
 async function importCatalog(f){
   try{
@@ -1446,7 +1442,6 @@ $('#doneP').onclick=()=>$('#btnPptx').click();$('#doneF').onclick=()=>$('#btnPdf
 /* 초기화 */
 window.__rb={get S(){return S},handleCuts,cutKeys,parseWorkbook,addFiles,buildSlides,PRIMS};
 buildCatalog();syncForm();renderPreview();
-})();
 
 /* 페이지 드래그로 순서 변경 */
 (function(){const L=document.getElementById('pageList');if(!L)return;let drag=null;
@@ -1455,5 +1450,50 @@ buildCatalog();syncForm();renderPreview();
   L.addEventListener('dragover',e=>{if(drag){e.preventDefault();const r=e.target.closest('.pgrow');L.querySelectorAll('.pgrow').forEach(x=>x.style.outline='');if(r&&r.dataset.uid!==drag)r.style.outline='2px solid #2D6BFF'}});
   L.addEventListener('drop',e=>{if(!drag)return;e.preventDefault();const r=e.target.closest('.pgrow');if(r&&r.dataset.uid!==drag){const i=S.pages.findIndex(p=>p.uid===drag),pg=S.pages.splice(i,1)[0],j=S.pages.findIndex(p=>p.uid===r.dataset.uid);S.pages.splice(i<=j?j+1:j,0,pg);renderPages();savePages();schedule()}drag=null});
   L.addEventListener('dragend',()=>{drag=null;L.querySelectorAll('.pgrow').forEach(x=>{x.style.outline='';x.draggable=false})});
+})();
+
+/* ---- 보고서 저장 · 불러오기 · 삭제 (이 브라우저의 IndexedDB에 보관) ---- */
+const RDB={
+  open(){return new Promise((res,rej)=>{try{const r=indexedDB.open('rbReports',1);r.onupgradeneeded=()=>r.result.createObjectStore('reports',{keyPath:'id'});r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)}catch(e){rej(e)}})},
+  async tx(mode,fn){const d=await this.open();return new Promise((res,rej)=>{const t=d.transaction('reports',mode),q=fn(t.objectStore('reports'));t.oncomplete=()=>res(q&&q.result);t.onerror=()=>rej(t.error);t.onabort=()=>rej(t.error)})},
+  all(){return this.tx('readonly',st=>st.getAll())},put(r){return this.tx('readwrite',st=>st.put(r))},del(id){return this.tx('readwrite',st=>st.delete(id))},get(id){return this.tx('readonly',st=>st.get(id))}
+};
+let curReport=null;
+const fmtDT=t=>{const d=new Date(t),z=n=>String(n).padStart(2,'0');return `${d.getFullYear()}.${z(d.getMonth()+1)}.${z(d.getDate())} ${z(d.getHours())}:${z(d.getMinutes())}`};
+async function renderSaved(){
+  const box=$('#savedList');if(!box)return;
+  try{const list=(await RDB.all()).sort((a,b)=>b.savedAt-a.savedAt);
+    box.innerHTML=list.length?list.map(r=>`<div class="file" data-rid="${r.id}"><span class="nm" title="${esc(r.name)}">${esc(r.name)}${r.id===curReport?' <small>(현재)</small>':''}</span><span class="pr">${fmtDT(r.savedAt)}</span><button class="btn sm" type="button" data-rload="${r.id}">불러오기</button><button class="btn sm ghost" type="button" data-rdel="${r.id}">삭제</button></div>`).join(''):'<p class="hint" style="margin:6px 0 0">저장된 보고서가 없어요.</p>'
+  }catch(e){box.innerHTML='<p class="hint" style="margin:6px 0 0">이 브라우저에서는 저장 기능을 쓸 수 없어요.</p>'}
+}
+async function saveReport(){
+  const inp=$('#saveName'),name=(inp.value||'').trim()||(S.meta.title||'').trim().replace(/\n/g,' ')||'이름 없는 보고서';
+  try{
+    const list=await RDB.all(),same=list.find(r=>r.name===name),id=same?same.id:'r'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+    await RDB.put({id,name,savedAt:Date.now(),state:JSON.parse(JSON.stringify(S))});
+    curReport=id;inp.value=name;await renderSaved();toast(same?`'${name}'에 덮어썼어요.`:`'${name}'로 저장했어요.`);
+  }catch(e){toast('저장하지 못했어요: '+(e&&e.message||e))}
+}
+async function loadReport(id){
+  try{const r=await RDB.get(id);if(!r)return toast('저장본을 찾지 못했어요.');
+    S=JSON.parse(JSON.stringify(r.state));
+    puid=Math.max(puid,...S.pages.map(p=>+String(p.uid).replace(/\D/g,'')||0));
+    rid=Math.max(rid,...(S.rows||[]).map(x=>+x.id||0),0);fid=Math.max(fid,...(S.files||[]).map(x=>+x.id||0),0);
+    curReport=id;$('#saveName').value=r.name;
+    setDim();syncForm();renderPages();renderCatalog();updateChips&&updateChips();schedule();renderSaved();toast(`'${r.name}'을 불러왔어요.`);
+  }catch(e){toast('불러오지 못했어요: '+(e&&e.message||e))}
+}
+let delArm=null,delT=0;
+$('#savedList').addEventListener('click',async e=>{
+  const l=e.target.closest('[data-rload]');if(l){loadReport(l.dataset.rload);return}
+  const d=e.target.closest('[data-rdel]');if(!d)return;
+  if(delArm!==d.dataset.rdel){delArm=d.dataset.rdel;d.textContent='정말 삭제?';d.classList.add('danger');clearTimeout(delT);delT=setTimeout(()=>{delArm=null;renderSaved()},3000);return}
+  clearTimeout(delT);delArm=null;
+  try{await RDB.del(d.dataset.rdel);if(curReport===d.dataset.rdel)curReport=null;toast('삭제했어요.')}catch(err){toast('삭제하지 못했어요.')}
+  renderSaved();
+});
+$('#btnSave').onclick=saveReport;
+$('#saveName').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();saveReport()}});
+renderSaved();
 })();
 </script>

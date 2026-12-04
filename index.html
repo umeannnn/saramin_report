@@ -153,6 +153,7 @@ details.more>summary::before{content:'▸ ';color:var(--accent)}details.more[ope
 .sp{flex:1}
 .pgrow textarea{font-size:12.5px}
 .addrow{display:flex;gap:8px;margin-top:10px}
+.nm{margin-top:6px}.nm summary{cursor:pointer;font-size:12px;color:var(--muted)}.nm .grid2{margin-top:6px}
 .sechead{font-weight:700;font-size:13px;color:var(--accent);margin:12px 0 4px;display:flex;gap:6px}
 .sechead span{background:var(--accent-soft);border-radius:999px;padding:0 7px}
 .addrow select{flex:1;min-width:0;border:1px solid var(--line-strong);background:var(--input);border-radius:7px;padding:6px 8px}
@@ -184,11 +185,13 @@ details.more>summary::before{content:'▸ ';color:var(--accent)}details.more[ope
   </div>
 
   <div class="step" id="stepPages">
-    <h2><span class="n">2</span>목차 · 페이지 구성 <small>② 항목 추가 → 대분류·소구분 수정 → 순서 변경</small></h2>
+    <h2><span class="n">2</span>목차 · 페이지 구성 <small>② 목차 목록에서 선택 → 템플릿 추가 → 순서 변경</small></h2>
     <div class="grid2" style="grid-template-columns:1fr auto;align-items:end;margin-bottom:10px"><label class="f" style="grid-column:1/-1"><span>① 용지 방향 선택 (가로형 / 세로형)</span><select class="sel" data-bind="meta.orient"><option value="landscape">가로형</option><option value="portrait">세로형</option></select></label>
     <button class="btn sm ghost" id="btnApplyPreset" type="button">기본 구성으로 되돌리기</button></div>
     <div id="pageList"></div>
-    <div class="addrow" style="flex-wrap:wrap"><select id="addKind" aria-label="추가할 목차 항목" style="flex:2 1 220px"></select><input type="text" id="addSec" list="secList" placeholder="대분류(비우면 마지막 대분류)" style="flex:1 1 140px;min-width:0;border:1px solid var(--line-strong);background:var(--input);border-radius:7px;padding:6px 8px"><datalist id="secList"></datalist><button class="btn sm" id="btnAddPage" type="button">항목 추가</button></div>
+    <div class="addrow" style="flex-wrap:wrap"><select id="addSec" aria-label="대분류 선택" style="flex:1 1 130px"></select><select id="addKind" aria-label="소분류(템플릿) 선택" style="flex:2 1 200px"></select><button class="btn sm" id="btnAddPage" type="button">항목 추가</button></div>
+    <div class="addrow" style="flex-wrap:wrap;align-items:center"><label class="btn sm" style="cursor:pointer">목차 목록 엑셀 불러오기<input type="file" id="catFile" accept=".xlsx,.xls" hidden></label><button class="btn sm ghost" id="catTpl" type="button">엑셀 양식 받기</button><button class="btn sm ghost" id="catReset" type="button">기본 목록</button></div>
+    <p class="hint" style="margin-top:6px">대분류 → 소분류를 고르면 해당 템플릿이 추가되고, 올린 엑셀·이미지가 자동으로 채워집니다. 엑셀 열: 대분류 / 소분류 / 양식</p>
     <div class="sub"><label class="chk"><input type="checkbox" id="idxManual"><span>목차(INDEX)를 직접 수정</span></label></div>
     <textarea id="idxText" rows="8" spellcheck="false" hidden></textarea>
     <p class="hint" id="idxHint" style="margin-top:6px">목차는 페이지의 섹션명·세부 항목에서 자동으로 만들어집니다. 직접 수정하면 줄 앞에 공백을 넣은 줄이 세부 항목이 됩니다.</p>
@@ -1060,7 +1063,7 @@ function pageRow(pg){
   if(pg.kind==='ops')ed+=`<label class="f"><span>운영 통계 양식 선택 (데이터 전달 양식에 맞춰 고르세요)</span><select class="sel" data-bind="ops.layout"><option value="period" ${S.ops.layout==='period'?'selected':''}>양식 A · 기간별 운영 통계 (주차별 누적 표)</option><option value="inflow" ${S.ops.layout==='inflow'?'selected':''}>양식 B · 채용관 유입 분석 (일 평균·비고)</option></select></label>`;
   return `<div class="pgrow ${pg.on?'':'off'}" data-uid="${u}"><div class="pghead"><input type="checkbox" data-pg="${u}" data-pk="on" ${pg.on?'checked':''} aria-label="${esc(name)} 포함"><b>${esc(name)}</b><span class="chip" data-chip="${u}"></span><span class="sp"></span>
     <button class="x" type="button" data-pgmove="-1" title="위로" aria-label="위로">↑</button><button class="x" type="button" data-pgmove="1" title="아래로" aria-label="아래로">↓</button>${custom||!fixed?`<button class="x" type="button" data-pgdel title="목록에서 삭제" aria-label="삭제">×</button>`:''}</div>
-    ${fixed?'':`<div class="grid2">${f('section','목차 대분류 (비우면 번호 없는 페이지)',pg.section)}${f('idx','목차 소구분 — 줄마다 하나, 공백 2칸이나 "- "로 시작하면 한 단계 더 안쪽',pg.idx,'ta')}</div>`}${ed}</div>`;
+    ${fixed?'':`<details class="nm"><summary>목차에 표시되는 이름 <span class="hint">${esc(pg.section||'(번호 없음)')} › ${esc((pg.idx||'').split('\n').filter(Boolean).join(' / ')||'-')}</span></summary><div class="grid2">${f('section','대분류',pg.section)}${f('idx','소구분 (줄마다 하나, 공백 2칸이나 "- "는 한 단계 더 안쪽)',pg.idx,'ta')}</div></details>`}${ed}</div>`;
 }
 function renderPages(){const fo=document.activeElement;let cur=null,n=0;const sc0=sections();
   $('#pageList').innerHTML=S.pages.map(pg=>{let head='';const fx=pg.kind==='cover'||pg.kind==='index',sec=(pg.section||'').trim();
@@ -1068,18 +1071,52 @@ function renderPages(){const fo=document.activeElement;let cur=null,n=0;const sc
     return head+pageRow(pg)}).join('');
   const dl=$('#secList');if(dl)dl.innerHTML=[...new Set(S.pages.map(p=>(p.section||'').trim()).filter(Boolean))].map(x=>`<option value="${esc(x)}">`).join('');$('#idxManual').checked=S.indexManual;$('#idxText').hidden=!S.indexManual;$('#idxText').value=S.indexText;if(fo&&fo.dataset&&fo.dataset.bind==='ops.layout'){const n=$('[data-bind="ops.layout"]');if(n)n.focus()}}
 function updateChips(){const sc=sections();$$('[data-chip]').forEach(el=>{const pg=S.pages.find(p=>p.uid===el.dataset.chip);if(!pg)return;el.textContent=!pg.on?'제외됨':(pageReady(pg,sc)?'':whyNot(pg,sc));const row=el.closest('.pgrow');if(row)row.classList.toggle('off',!pg.on)})}
-function buildCatalog(){
-  const g={};Object.keys(CAT).forEach(k=>{(g[CAT[k].group]=g[CAT[k].group]||[]).push(k)});
-  $('#addKind').innerHTML=Object.keys(g).map(n=>`<optgroup label="${esc(n)}">${g[n].map(k=>`<option value="${k}">${esc(CAT[k].label)}</option>`).join('')}</optgroup>`).join('');
+/* ---- 목차 목록(카탈로그): 대분류 > 소분류 > 양식. 엑셀로 불러와 교체할 수 있음 ---- */
+CAT.ops={label:'운영 결과 · 개요/통계',group:'운영 결과',make:(s,i)=>mkPage('ops',{section:s||sec1,idx:i||'개요 및 분석 결과'})};
+const defaultCatalog=()=>{const order=['ops','yoy','lowApply','stats1','stats2','stats3','invite','newco','promo','promoTbl','exp1','exp2','exp3','pcPlat','pcHome','pcRight','mob3','promoA','promoB','fText','fImage','fTable','fNote','thanks'];
+  return order.filter(k=>CAT[k]).map(k=>({sec:CAT[k].group,name:CAT[k].label.replace(/\s*\((자동|가로형[^)]*|위아래 2칸|3칸|표|이미지 3칸|엑셀에서 붙여넣기|예: 엑셀 별도 첨부|감사합니다)\)\s*$/,''),tpl:k}))};
+S.catalog=defaultCatalog();
+try{const j=JSON.parse(ls.get('rb.catalog')||'null');if(Array.isArray(j)&&j.length&&j.every(x=>x&&CAT[x.tpl]))S.catalog=j}catch(e){}
+const TPL_WORDS=[[/운영.*통계|개요|유입|분석\s*결과|기간별/,'ops'],[/전년/,'yoy'],[/미달/,'lowApply'],[/지역|매출/,'stats1'],[/업력|종업원/,'stats2'],[/업종/,'stats3'],[/기업.*통계/,'stats1'],[/이직|제안/,'invite'],[/신규.*(기업|참여)/,'newco'],[/홍보\s*현황/,'promo'],[/발송/,'promoA'],[/완료|링크/,'promoB'],[/플래티넘|빅\s*배너/,'pcPlat'],[/채용관\s*홈|통합검색/,'pcHome'],[/우측/,'pcRight'],[/모바일|mobile/i,'mob3'],[/노출/,'exp1'],[/표|테이블|명단|리스트/,'fTable'],[/이미지|캡처|배너|사진/,'fImage'],[/별도|첨부/,'fNote'],[/감사|마무리/,'thanks']];
+function tplKey(v){const t=String(v||'').trim();if(!t)return null;if(CAT[t])return t;
+  const nzv=nz(t);for(const k of Object.keys(CAT))if(nz(CAT[k].label)===nzv||nz(CAT[k].label.replace(/\s*\(.*\)\s*$/,''))===nzv)return k;
+  for(const [re,k] of TPL_WORDS)if(re.test(t))return k;return null}
+function renderCatalog(){
+  const secs=[...new Set(S.catalog.map(c=>c.sec))],cur=$('#addSec').value;
+  $('#addSec').innerHTML=secs.map(x=>`<option value="${esc(x)}">${esc(x)}</option>`).join('');
+  if(secs.includes(cur))$('#addSec').value=cur;fillKinds();
 }
+function fillKinds(){const sec=$('#addSec').value;$('#addKind').innerHTML=S.catalog.map((c,i)=>({c,i})).filter(o=>o.c.sec===sec).map(o=>`<option value="${o.i}">${esc(o.c.name)}</option>`).join('')}
+$('#addSec').addEventListener('change',fillKinds);
+function buildCatalog(){renderCatalog()}
 $('#btnAddPage').onclick=()=>{
-  const k=$('#addKind').value,def=CAT[k];
-  if(def.builtin&&S.pages.some(p=>p.kind===k)){toast('이미 목록에 있어요. 체크해서 켤 수 있어요.');return}
-  if(AUTO_KINDS.includes(k)&&S.pages.some(p=>p.kind===k)){toast('이미 목록에 있어요. 체크해서 켤 수 있어요.');return}
-  const ref=[...S.pages].reverse().find(p=>p.section&&p.kind!=='note');
-  const secIn=($('#addSec').value||'').trim();
-  const pg=def.make(secIn||(ref?ref.section:undefined));if(secIn)pg.section=secIn;applyCaps(pg);S.pages.push(pg);renderPages();savePages();schedule();
-  toast('페이지를 추가했어요. 위·아래 버튼으로 순서를 바꿀 수 있어요.');
+  const item=S.catalog[+$('#addKind').value];if(!item){toast('목차 항목을 선택해 주세요.');return}
+  const k=item.tpl,def=CAT[k];
+  if((def.builtin||AUTO_KINDS.includes(k)||k==='ops')&&S.pages.some(p=>p.kind===(k==='promo'?'image':k)&&p.idx===item.name)){toast('이미 목록에 있어요. 체크해서 켤 수 있어요.');return}
+  const pg=def.make(item.sec,item.name);pg.section=item.sec;if(k!=='thanks')pg.idx=item.name;applyCaps(pg);S.pages.push(pg);renderPages();savePages();schedule();
+  toast(`'${item.sec} › ${item.name}' 템플릿을 추가했어요.`);
+};
+async function importCatalog(f){
+  try{
+    const wb=XLSX.read(await f.arrayBuffer(),{type:'array'});let out=[],unk=0;
+    for(const n of wb.SheetNames){const g=gridOf(wb,n),h=g.findIndex(r=>(r||[]).map(nz).includes('대분류'));if(h<0)continue;
+      const H=g[h].map(nz),cs=H.indexOf('대분류'),ci=['소분류','항목','목차','중분류','세부항목'].map(x=>H.indexOf(x)).find(i=>i>=0),ct=['양식','템플릿','페이지','유형','형식'].map(x=>H.indexOf(x)).find(i=>i>=0);
+      let last='';
+      g.slice(h+1).forEach(r=>{const sec=String(r[cs]==null?'':r[cs]).trim()||last;if(sec)last=sec;const name=String(ci!=null&&r[ci]!=null?r[ci]:'').trim();if(!sec||!name)return;
+        let tpl=ct!=null?tplKey(r[ct]):null;if(!tpl)tpl=tplKey(name);if(!tpl){tpl='fText';unk++}out.push({sec,name,tpl})});
+      if(out.length)break}
+    if(!out.length){toast("'대분류' 열이 있는 시트를 찾지 못했어요.");return}
+    S.catalog=out;ls.set('rb.catalog',JSON.stringify(out));renderCatalog();
+    toast(`목차 목록 ${out.length}개를 불러왔어요${unk?` (양식을 못 찾은 ${unk}개는 텍스트 페이지로 연결)`:''}.`);
+  }catch(err){toast('목차 엑셀을 읽지 못했어요: '+err.message)}
+}
+$('#catFile').addEventListener('change',e=>{const f=e.target.files[0];e.target.value='';if(f)importCatalog(f)});
+$('#catReset').onclick=()=>{S.catalog=defaultCatalog();ls.set('rb.catalog','');renderCatalog();toast('기본 목차 목록으로 되돌렸어요.')};
+$('#catTpl').onclick=()=>{
+  const ws=XLSX.utils.aoa_to_sheet([['대분류','소분류','양식']].concat(S.catalog.map(c=>[c.sec,c.name,CAT[c.tpl].label])));
+  const ws2=XLSX.utils.aoa_to_sheet([['사용할 수 있는 양식']].concat(Object.keys(CAT).map(k=>[CAT[k].label])));
+  const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'목차');XLSX.utils.book_append_sheet(wb,ws2,'양식 목록');
+  saveFile('목차 목록 양식.xlsx',new Blob([XLSX.write(wb,{type:'array',bookType:'xlsx'})],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));
 };
 $('#idxManual').onchange=e=>{S.indexManual=e.target.checked;if(S.indexManual)S.indexText=S.autoIndex;renderPages();schedule()};
 

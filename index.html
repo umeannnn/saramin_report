@@ -181,7 +181,8 @@ details.more>summary::before{content:'▸ ';color:var(--accent)}details.more[ope
 
   <div class="step" id="stepPages">
     <h2><span class="n">2</span>페이지 구성 · 목차 <small>순서, 항목명 수정 · 페이지 추가</small></h2>
-    <div class="grid2" style="grid-template-columns:1fr auto;align-items:end;margin-bottom:10px"><label class="f"><span>보고서 종류(페이지 세트·방향 한 번에 적용)</span><select id="preset" class="sel"><option value="youth">가로 · 청년일자리 강소기업형 (기간별 운영 통계)</option><option value="venture">가로 · 우수벤처 공동채용관형 (기업 통계 포함)</option><option value="single">세로 · 개별 채용관형 (유입 분석)</option></select></label><button class="btn sm" id="btnApplyPreset" type="button">적용</button></div>
+    <div class="grid2" style="grid-template-columns:1fr auto;align-items:end;margin-bottom:10px"><label class="f" style="grid-column:1/-1"><span>용지 방향 (가로형 / 세로형)</span><select class="sel" data-bind="meta.orient"><option value="landscape">가로형</option><option value="portrait">세로형</option></select></label>
+    <label class="f"><span>보고서 종류(페이지 세트·방향 한 번에 적용)</span><select id="preset" class="sel"><option value="youth">가로 · 청년일자리 강소기업형 (기간별 운영 통계)</option><option value="venture">가로 · 우수벤처 공동채용관형 (기업 통계 포함)</option><option value="single">세로 · 개별 채용관형 (유입 분석)</option></select></label><button class="btn sm" id="btnApplyPreset" type="button">적용</button></div>
     <div id="pageList"></div>
     <div class="addrow"><select id="addKind" aria-label="추가할 페이지 종류"></select><button class="btn sm" id="btnAddPage" type="button">페이지 추가</button></div>
     <div class="sub"><label class="chk"><input type="checkbox" id="idxManual"><span>목차(INDEX)를 직접 수정</span></label></div>
@@ -197,6 +198,7 @@ details.more>summary::before{content:'▸ ';color:var(--accent)}details.more[ope
       <label class="f wide"><span>보고서 제목</span><input type="text" data-bind="meta.title"></label>
       <label class="f"><span>발행 연월</span><input type="text" data-bind="meta.issue" placeholder="2026. 12"></label>
       <label class="f"><span>부서명</span><input type="text" data-bind="meta.dept"></label>
+      <label class="f wide"><span>원청사명 — 표지 상단에 '원청사 × 사람인'으로 표시 (로고 이미지를 올리면 이름 대신 로고)</span><input type="text" data-bind="meta.client" placeholder="예: (사)벤처기업협회"></label>
       <label class="f wide"><span>부제 (비우면 'N월 운영보고서')</span><input type="text" data-bind="meta.subtitle"></label>
       <label class="f wide"><span>채용관 명칭 (운영 결과 '대상'에 표시)</span><input type="text" data-bind="ops.program"></label>
       <label class="f"><span>용지 방향</span><select class="sel" data-bind="meta.orient"><option value="landscape">가로</option><option value="portrait">세로</option></select></label>
@@ -352,7 +354,7 @@ function exampleState(){
   const R=(label,e,a)=>mkRow({src:'example',label,end:{m:11,d:e},visitors:a[0],listings:a[1],applies:a[2],views:a[3],hc:a[4],hp:a[5],cPlan:a[6],cPass:a[7],nPlan:a[8],nPass:a[9]});
   return {
     mode:'example',
-    meta:{title:'청년일자리 강소기업 온라인 상시채용관',subtitle:'',issue:'2026. 12',dept:ls.get('rb.dept')||'사람인 세일즈본부',month:11,orient:'landscape',coverLayout:'center',coverIndex:false,logo:'default'},
+    meta:{title:'청년일자리 강소기업 온라인 상시채용관',subtitle:'',client:ls.get('rb.client')||'',issue:'2026. 12',dept:ls.get('rb.dept')||'사람인 세일즈본부',month:11,orient:'landscape',coverLayout:'center',coverIndex:false,logo:'default'},
     period:{y:2026,m1:11,d1:1,m2:11,d2:30},
     base:{companies:915,activeCo:206,promoCount:192,promoSheet:193,promoNew:11,promoOld:4},
     ops:{program:ls.get('rb.program')||'청년일자리 강소기업 상시채용센터 채용관',layout:'period',participants:'',targetOverride:'',excl1:'7',excl2:'9',promoShown:'194',promoNote:'(제외 기업 반영)',makeTarget:'20',makeNew:'11',makeOld:'5',makeNote:'*전월 동일'},
@@ -630,20 +632,40 @@ function logoBox(){
   const bw=S.meta.coverLayout==='left'&&!DM.land?331:295,bh=S.meta.coverLayout==='left'&&!DM.land?41:37;
   const k=Math.min(bw/w0,bh/h0);return {src,w:w0*k,h:h0*k};
 }
+
+/* 표지 상단 로고: 원청사(로고 이미지 또는 이름) × 사람인 */
+function coverLockup(x,y,align,H){
+  const m=S.meta,client=(m.client||'').trim(),L=m.logo,out=[];
+  const sw=H*4,sh=H; // 사람인 로고 192x48
+  let left=null;
+  if(L&&L!=='default'&&L!=='none'){const k=H/L.h;left={img:L,w:L.w*k,h:H}}
+  else if(client){let w=0;for(const ch of client)w+=/[ᄀ-ᇿ㄰-㆏가-힯一-鿿]/.test(ch)?H*0.56:H*0.32;left={text:client,w:Math.max(H*0.8,w)+4,h:H}}
+  else if(L==='default'){const lb=logoBox();return lb?[{k:'img',src:lb.src,x:align==='center'?(DM.w-lb.w)/2:x,y,w:lb.w,h:lb.h}]:[]}
+  else return [];
+  const gap=14,xw=H*0.7,tot=left.w+gap+xw+gap+sw;
+  let cx=align==='center'?(DM.w-tot)/2:x;
+  if(left.img)out.push({k:'img',src:left.img.src,x:cx,y,w:left.w,h:left.h});
+  else out.push({k:'text',x:cx,y,w:left.w,h:H,t:left.text,fs:Math.round(H*0.62),b:1,ff:'t',va:'middle',col:'1A1A1A'});
+  cx+=left.w+gap;
+  out.push({k:'text',x:cx,y,w:xw,h:H,t:'×',fs:Math.round(H*0.6),ff:'t',al:'center',va:'middle',col:'8A8A8A'});
+  cx+=xw+gap;
+  out.push({k:'img',src:A.logo_blue,x:cx,y:y+(H-sh)/2,w:sw,h:sh});
+  return out;
+}
 PG.cover=o=>{
-  const m=S.meta,sub=m.subtitle.trim()||`${m.month}월 운영보고서`,lb=logoBox(),a=[];
+  const m=S.meta,sub=m.subtitle.trim()||`${m.month}월 운영보고서`,a=[];
   const left=m.coverLayout==='left';
   a.push({k:'img',src:A.swirl,x:0,y:DM.h-(DM.land?267:400),w:DM.land?136:204,h:DM.land?267:400});
   a.push({k:'img',src:A.logo_gray,x:DM.w-(DM.land?107:125),y:DM.land?6:14,w:97,h:30});
   if(!left){
     const tfs=DM.land?53:36;
-    if(lb)a.push({k:'img',src:lb.src,x:(DM.w-lb.w)/2,y:DM.land?150:240,w:lb.w,h:lb.h});
+    a.push(...coverLockup(0,DM.land?146:236,'center',DM.land?44:40));
     a.push({k:'text',x:40,y:DM.land?205:300,w:DM.w-80,h:DM.land?90:150,t:m.title,fs:tfs,b:1,ff:'t',al:'center',va:'middle',ls:-0.5});
     a.push({k:'text',x:40,y:DM.land?312:470,w:DM.w-80,h:50,t:sub,fs:DM.land?27:22,ff:'t',al:'center',va:'middle'});
     a.push({k:'text',x:DM.w/2-258,y:DM.h-(DM.land?212:260),w:516,h:90,t:`${m.issue}\n${m.dept}`,fs:DM.land?24:20,b:1,ff:'t',al:'center',va:'middle',lh:1.6});
   }else{
     const x=DM.land?50:22;
-    if(lb)a.push({k:'img',src:lb.src,x,y:DM.land?100:100,w:lb.w,h:lb.h});
+    a.push(...coverLockup(x,DM.land?96:92,'left',DM.land?44:40));
     a.push({k:'text',x,y:DM.land?150:142,w:DM.w-2*x,h:DM.land?110:100,t:m.title,fs:DM.land?36:32,b:1,ff:'t',va:'top',lh:1.3});
     a.push({k:'text',x,y:DM.land?270:250,w:DM.w-2*x,h:34,t:sub,fs:DM.land?20:21,ff:'t',va:'top'});
     if(m.coverIndex&&o.lines&&o.lines.length){
@@ -951,7 +973,7 @@ document.addEventListener('input',e=>{
     const b=el.dataset.bind;setp(S,b,el.type==='checkbox'?el.checked:el.value);
     if(/^ops\./.test(b)&&b!=='ops.program'&&b!=='ops.layout')S.opsManual=false;
     if(b==='ops.layout'){S.opsManual=false;syncOpsIdx()}
-    if(b==='ops.program')ls.set('rb.program',el.value);if(b==='meta.dept')ls.set('rb.dept',el.value);
+    if(b==='ops.program')ls.set('rb.program',el.value);if(b==='meta.dept')ls.set('rb.dept',el.value);if(b==='meta.client'){ls.set('rb.client',el.value);renderLogo()}
     if(b==='meta.orient')onOrientChange();
     if(/^period\./.test(b)){S.opsManual=false;relabelRows()}
     schedule();return}
@@ -1073,7 +1095,7 @@ panel.addEventListener('dragleave',e=>{const s=e.target.closest('[data-slot]');i
 panel.addEventListener('drop',e=>{const s=e.target.closest('[data-slot]');if(s){e.preventDefault();s.classList.remove('over');setImage(s.dataset.slot,e.dataTransfer.files[0])}});
 panel.addEventListener('paste',e=>{const s=e.target.closest('[data-slot]');if(!s)return;const it=Array.from(e.clipboardData.items).find(i=>i.type.startsWith('image/'));if(it){e.preventDefault();setImage(s.dataset.slot,it.getAsFile())}});
 /* 표지 로고 */
-function renderLogo(){const L=S.meta.logo;$('#logoState').textContent=L==='default'?'기본(KOVA × saramin)':L==='none'?'로고 없음':'업로드한 이미지'}
+function renderLogo(){const L=S.meta.logo,c=(S.meta.client||'').trim();$('#logoState').textContent=(L&&L!=='default'&&L!=='none')?'업로드한 원청사 로고 × 사람인':c&&L!=='none'?`'${c}' 이름 × 사람인`:L==='default'?'기본(KOVA × saramin)':'로고 없음'}
 $('#logoFile').addEventListener('change',async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{const im=await readImage(f);S.meta.logo=im;renderLogo();schedule()}catch(err){toast(err.message)}});
 $('#logoDefault').onclick=()=>{S.meta.logo='default';renderLogo();schedule()};
 $('#logoNone').onclick=()=>{S.meta.logo='none';renderLogo();schedule()};

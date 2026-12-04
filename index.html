@@ -52,6 +52,9 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 .step>summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:6px;border-radius:8px}
 .step>summary::-webkit-details-marker{display:none}
 .step>summary::after{content:"▾";margin-left:auto;color:var(--muted);font-size:12px}
+.empty-deck{border:1px dashed var(--line-strong);border-radius:12px;padding:48px 16px;text-align:center;color:var(--muted);line-height:1.7;font-size:14px}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+[hidden]{display:none!important}
 .btn.danger{color:var(--err);border-color:var(--err)}
 .step:not([open])>summary::after{content:"▸"}
 .step[open]>summary{margin-bottom:10px}
@@ -278,7 +281,7 @@ details.more>summary::before{content:'▸ ';color:var(--accent)}details.more[ope
 
 <section class="stage">
   <div class="stage-head"><h2>미리보기 <span class="hint" id="pgCount"></span></h2><span class="badge" id="exBadge" hidden>예시 데이터(2026년 11월)입니다. 엑셀을 올리면 바뀝니다.</span></div>
-  <div class="done" id="done" hidden><div><b>보고서가 만들어졌어요</b><div class="hint" style="color:inherit" id="doneSub"></div></div><div class="acts"><button class="btn primary" type="button" id="doneP">PPTX 다운로드</button><button class="btn" type="button" id="doneF">PDF 다운로드</button></div></div>
+  <div class="done" id="done" hidden><div><b>보고서가 만들어졌어요</b><div class="hint" style="color:inherit" id="doneSub"></div></div></div>
   <div id="deck"></div>
 </section>
 </main>
@@ -987,10 +990,14 @@ const slideHTML=o=>PRIMS(o).map(primHTML).join('');
 /* ================= 미리보기 ================= */
 let raf=0;
 function schedule(){cancelAnimationFrame(raf);raf=requestAnimationFrame(renderPreview)}
+let doneOn=false;
 function renderPreview(){
   syncText();
   const list=buildSlides();
+  $('#done').hidden=!(doneOn&&list.length);
+  ['#btnPptx','#btnPdf'].forEach(q=>{const b=$(q);if(b)b.disabled=!list.length});
   const W=DM.w,Hh=DM.h;
+  if(!list.length){$('#deck').innerHTML='<div class="empty-deck">아직 페이지가 없어요.<br>왼쪽 \'목차 · 페이지 구성\'에서 항목을 추가하면 여기에 미리보기가 나타나요.</div>';$('#pgCount').textContent='· 0페이지';updateChips();$('#exBadge').hidden=true;return}
   $('#deck').innerHTML=list.map((s,i)=>`<div class="sw" style="aspect-ratio:${W}/${Hh};${DM.land?'':'max-width:560px;margin:0 auto;'}"><div class="slide" style="width:${W}px;height:${Hh}px">${slideHTML(s)}</div><span class="pg">${i+1} / ${list.length}</span></div>`).join('');
   $('#pgCount').textContent=`· ${list.length}페이지`;updateChips();
   $('#exBadge').hidden=S.mode!=='example';
@@ -1327,7 +1334,7 @@ async function addFiles(fl){
   }
   if(added){S.rows.sort((a,b)=>endKey(a)-endKey(b));applyDerived();warns.unshift({ok:true,t:`${added}개 파일을 읽었어요. 보고서가 자동으로 만들어졌어요.`})}
   renderWarns();syncForm();schedule();
-  if(added){$('#more').open=false;const d=$('#done');d.hidden=false;
+  if(added){$('#more').open=false;doneOn=true;const d=$('#done');d.hidden=false;
     $('#doneSub').textContent=`${S.period.m1}월 ${S.period.d1}일 ~ ${S.period.m2}월 ${S.period.d2}일 · ${buildSlides().length}페이지 · 방문자 수 등은 '수정·추가 입력'에서 채울 수 있어요`;
     requestAnimationFrame(()=>d.scrollIntoView({behavior:'smooth',block:'start'}))}
 }
@@ -1437,7 +1444,7 @@ $('#btnPptx').onclick=async e=>{
   }catch(err){console.error(err);toast('PPTX를 만들지 못했어요: '+err.message)}
   busy(b,false);
 };
-$('#doneP').onclick=()=>$('#btnPptx').click();$('#doneF').onclick=()=>$('#btnPdf').click();
+
 
 /* 초기화 */
 window.__rb={get S(){return S},handleCuts,cutKeys,parseWorkbook,addFiles,buildSlides,PRIMS};

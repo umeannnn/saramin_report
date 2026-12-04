@@ -153,6 +153,8 @@ details.more>summary::before{content:'▸ ';color:var(--accent)}details.more[ope
 .sp{flex:1}
 .pgrow textarea{font-size:12.5px}
 .addrow{display:flex;gap:8px;margin-top:10px}
+.sechead{font-weight:700;font-size:13px;color:var(--accent);margin:12px 0 4px;display:flex;gap:6px}
+.sechead span{background:var(--accent-soft);border-radius:999px;padding:0 7px}
 .addrow select{flex:1;min-width:0;border:1px solid var(--line-strong);background:var(--input);border-radius:7px;padding:6px 8px}
 #exportStage{position:fixed;left:-20000px;top:0;width:1040px;pointer-events:none}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
@@ -182,11 +184,11 @@ details.more>summary::before{content:'▸ ';color:var(--accent)}details.more[ope
   </div>
 
   <div class="step" id="stepPages">
-    <h2><span class="n">2</span>페이지 구성 · 목차 <small>순서, 항목명 수정 · 페이지 추가</small></h2>
-    <div class="grid2" style="grid-template-columns:1fr auto;align-items:end;margin-bottom:10px"><label class="f" style="grid-column:1/-1"><span>용지 방향 (가로형 / 세로형)</span><select class="sel" data-bind="meta.orient"><option value="landscape">가로형</option><option value="portrait">세로형</option></select></label>
-    <label class="f"><span>보고서 종류(페이지 세트·방향 한 번에 적용)</span><select id="preset" class="sel"><option value="youth">가로 · 청년일자리 강소기업형 (기간별 운영 통계)</option><option value="venture">가로 · 우수벤처 공동채용관형 (기업 통계 포함)</option><option value="single">세로 · 개별 채용관형 (유입 분석)</option></select></label><button class="btn sm" id="btnApplyPreset" type="button">적용</button></div>
+    <h2><span class="n">2</span>목차 · 페이지 구성 <small>② 항목 추가 → 대분류·소구분 수정 → 순서 변경</small></h2>
+    <div class="grid2" style="grid-template-columns:1fr auto;align-items:end;margin-bottom:10px"><label class="f" style="grid-column:1/-1"><span>① 용지 방향 선택 (가로형 / 세로형)</span><select class="sel" data-bind="meta.orient"><option value="landscape">가로형</option><option value="portrait">세로형</option></select></label>
+    <button class="btn sm ghost" id="btnApplyPreset" type="button">기본 구성으로 되돌리기</button></div>
     <div id="pageList"></div>
-    <div class="addrow"><select id="addKind" aria-label="추가할 페이지 종류"></select><button class="btn sm" id="btnAddPage" type="button">페이지 추가</button></div>
+    <div class="addrow" style="flex-wrap:wrap"><select id="addKind" aria-label="추가할 목차 항목" style="flex:2 1 220px"></select><input type="text" id="addSec" list="secList" placeholder="대분류(비우면 마지막 대분류)" style="flex:1 1 140px;min-width:0;border:1px solid var(--line-strong);background:var(--input);border-radius:7px;padding:6px 8px"><datalist id="secList"></datalist><button class="btn sm" id="btnAddPage" type="button">항목 추가</button></div>
     <div class="sub"><label class="chk"><input type="checkbox" id="idxManual"><span>목차(INDEX)를 직접 수정</span></label></div>
     <textarea id="idxText" rows="8" spellcheck="false" hidden></textarea>
     <p class="hint" id="idxHint" style="margin-top:6px">목차는 페이지의 섹션명·세부 항목에서 자동으로 만들어집니다. 직접 수정하면 줄 앞에 공백을 넣은 줄이 세부 항목이 됩니다.</p>
@@ -609,6 +611,7 @@ function whyNot(pg,sc){
   if(AUTO_KINDS.includes(pg.kind))return '이 엑셀에 필요한 데이터가 없어 자동 제외';
   return '내용이 없어 자동 제외'}
 const GKEY={exp1:'PC1',exp2:'PC2',exp3:'Mob'};
+const parseIdx=t=>String(t||'').split('\n').filter(x=>x.trim()).map(x=>({lv:/^(\s{2,}|\t|[-–•]\s)/.test(x)?3:2,t:x.replace(/^\s*[-–•]?\s*/,'').trim()}));
 function buildSlides(){
   setDim();const sc=sections(),act=[];let n=0,prev=null,subNo=0;
   S.pages.forEach(pg=>{
@@ -617,17 +620,17 @@ function buildSlides(){
     const raw=(pg.section||'').trim();
     let num=0,sec=raw;
     if(raw){if(raw!==prev){n++;prev=raw;subNo=0}num=n}else{prev=null}
-    const lines=String(pg.idx||'').split('\n').map(x=>x.trim()).filter(Boolean);
+    const lines=parseIdx(pg.idx).filter(x=>x.lv===2);
     act.push({id:GKEY[pg.kind]?'exp':pg.kind,g:GKEY[pg.kind],pg,num,sec,sub:subNo+1,rows:sc.linkRows});
     if(num)subNo+=lines.length;
   });
   const L=[];let cur=null,sn=0;
   act.filter(a=>a.num).forEach(a=>{
     if(a.sec!==cur){cur=a.sec;sn=0;L.push({t:`${pad2(a.num)} ${a.sec}`,sub:false})}
-    String(a.pg.idx||'').split('\n').map(x=>x.trim()).filter(Boolean).forEach(x=>L.push({t:`${pad2(++sn)}) ${x}`,sub:true}));
+    parseIdx(a.pg.idx).forEach(x=>{if(x.lv===2)L.push({t:`${pad2(++sn)}) ${x.t}`,sub:true});else L.push({t:`· ${x.t}`,sub:true,lv3:true})});
   });
-  S.autoIndex=L.map(l=>(l.sub?'   ':'')+l.t).join('\n');
-  const lines=S.indexManual?S.indexText.split('\n').filter(l=>l.trim()).map(l=>({t:l.trim(),sub:/^\s/.test(l)})):L;
+  S.autoIndex=L.map(l=>(l.lv3?'      ':l.sub?'   ':'')+l.t).join('\n');
+  const lines=S.indexManual?S.indexText.split('\n').filter(l=>l.trim()).map(l=>{const sp=(l.match(/^\s*/)[0]).length;return {t:l.trim(),sub:sp>0,lv3:sp>=5}}):L;
   act.forEach(a=>{if(a.id==='index'||a.id==='cover')a.lines=lines});
   return act;
 }
@@ -681,7 +684,7 @@ PG.cover=o=>{
     if(m.coverIndex&&o.lines&&o.lines.length){
       const bx=DM.land?560:349,by=DM.land?300:577;
       const ln=[{t:'INDEX',fs:27,b:1,col:'4C78EA',lh:1.6}];
-      o.lines.forEach(l=>ln.push(l.sub?{t:'       '+l.t,fs:15,col:'000000',lh:1.5}:{t:l.t,fs:21,b:1,col:'4C78EA',lh:1.7,mt:6}));
+      o.lines.forEach(l=>ln.push(l.lv3?{t:'            '+l.t,fs:12.5,col:'555555',lh:1.4}:l.sub?{t:'       '+l.t,fs:15,col:'000000',lh:1.5}:{t:l.t,fs:21,b:1,col:'4C78EA',lh:1.7,mt:6}));
       a.push({k:'lines',x:bx,y:by,w:DM.w-bx-20,h:DM.h-by-150,lines:ln});
     }
     a.push({k:'text',x:DM.w-(DM.land?330:250),y:DM.h-(DM.land?110:161),w:DM.land?300:222,h:78,t:`${m.issue}\n${m.dept}`,fs:19,b:1,ff:'t',al:'right',va:'top',lh:1.5});
@@ -690,7 +693,7 @@ PG.cover=o=>{
 };
 PG.index=o=>{
   const ln=[{t:'INDEX',fs:27,b:1,lh:1.6,mb:16}];
-  o.lines.forEach(l=>ln.push(l.sub?{t:l.t,fs:15,pl:30,lh:1.9}:{t:l.t,fs:21,b:1,mt:14,lh:1.5}));
+  o.lines.forEach(l=>ln.push(l.lv3?{t:l.t,fs:13,pl:62,lh:1.7,col:'555555'}:l.sub?{t:l.t,fs:15,pl:30,lh:1.9}:{t:l.t,fs:21,b:1,mt:14,lh:1.5}));
   return hdrP('').concat([{k:'lines',x:62,y:DM.land?126:170,w:DM.w-124,h:DM.h-250,lines:ln,blue:1}]);
 };
 const INFLOW_NOTES=['PC/Mobile 채용관 방문자 수','공고 등록 계수','채용관을 통해 공고를 등록한 기업 수\n(사업자번호 기준)','PC/Mobile 공고 지원 횟수\n- 사람인 온라인 입사지원에 한하여 확인 가능 (이메일, 홈페이지, 전화, fax, 우편접수 확인불가)','월 합계 (PC+모바일)\nPC/Mobile 공고 조회 수'];
@@ -1004,11 +1007,9 @@ function relabelRows(){
 }
 $('#btnResetText').onclick=()=>{S.opsManual=false;schedule();$('#opsText').value=genOpsText()};
 $('#btnApplyPreset').onclick=()=>{
-  const k=$('#preset').value;
-  S.pages=presetPages(k);S.pages.forEach(applyCaps);S.pagesTouched=false;
-  S.meta.orient=k==='single'?'portrait':'landscape';S.meta.coverLayout=k==='single'?'left':'center';S.meta.coverIndex=k==='single';
-  S.ops.layout=k==='single'?'inflow':'period';
-  S.opsManual=false;setDim();ls.set('rb.pages','');syncForm();schedule();toast('보고서 종류를 적용했어요.');
+  const land=S.meta.orient!=='portrait';
+  S.pages=presetPages(land?(S.co?'venture':'youth'):'single');S.pages.forEach(applyCaps);S.pagesTouched=false;ls.set('rb.pages','');
+  S.ops.layout=land?'period':'inflow';S.opsManual=false;S.indexManual=false;syncForm();schedule();toast('기본 구성으로 되돌렸어요.');
 };
 
 /* 기간별 표 */
@@ -1058,9 +1059,13 @@ function pageRow(pg){
   if(pg.kind==='ops')ed+=`<label class="f"><span>운영 통계 양식 선택 (데이터 전달 양식에 맞춰 고르세요)</span><select class="sel" data-bind="ops.layout"><option value="period" ${S.ops.layout==='period'?'selected':''}>양식 A · 기간별 운영 통계 (주차별 누적 표)</option><option value="inflow" ${S.ops.layout==='inflow'?'selected':''}>양식 B · 채용관 유입 분석 (일 평균·비고)</option></select></label>`;
   return `<div class="pgrow ${pg.on?'':'off'}" data-uid="${u}"><div class="pghead"><input type="checkbox" data-pg="${u}" data-pk="on" ${pg.on?'checked':''} aria-label="${esc(name)} 포함"><b>${esc(name)}</b><span class="chip" data-chip="${u}"></span><span class="sp"></span>
     <button class="x" type="button" data-pgmove="-1" title="위로" aria-label="위로">↑</button><button class="x" type="button" data-pgmove="1" title="아래로" aria-label="아래로">↓</button>${custom||!fixed?`<button class="x" type="button" data-pgdel title="목록에서 삭제" aria-label="삭제">×</button>`:''}</div>
-    ${fixed?'':`<div class="grid2">${f('section','섹션명 (비우면 번호 없는 페이지)',pg.section)}${f('idx','목차 세부 항목 (줄마다 하나)',pg.idx,'ta')}</div>`}${ed}</div>`;
+    ${fixed?'':`<div class="grid2">${f('section','목차 대분류 (비우면 번호 없는 페이지)',pg.section)}${f('idx','목차 소구분 — 줄마다 하나, 공백 2칸이나 "- "로 시작하면 한 단계 더 안쪽',pg.idx,'ta')}</div>`}${ed}</div>`;
 }
-function renderPages(){const fo=document.activeElement;$('#pageList').innerHTML=S.pages.map(pageRow).join('');$('#idxManual').checked=S.indexManual;$('#idxText').hidden=!S.indexManual;$('#idxText').value=S.indexText;if(fo&&fo.dataset&&fo.dataset.bind==='ops.layout'){const n=$('[data-bind="ops.layout"]');if(n)n.focus()}}
+function renderPages(){const fo=document.activeElement;let cur=null,n=0;const sc0=sections();
+  $('#pageList').innerHTML=S.pages.map(pg=>{let head='';const fx=pg.kind==='cover'||pg.kind==='index',sec=(pg.section||'').trim();
+    if(!fx&&pg.on&&sec&&pageReady(pg,sc0)){if(sec!==cur){cur=sec;n++;head=`<div class="sechead"><span>${pad2(n)}</span> ${esc(sec)}</div>`}}else if(!fx&&pg.on&&!sec&&pageReady(pg,sc0))cur=null;
+    return head+pageRow(pg)}).join('');
+  const dl=$('#secList');if(dl)dl.innerHTML=[...new Set(S.pages.map(p=>(p.section||'').trim()).filter(Boolean))].map(x=>`<option value="${esc(x)}">`).join('');$('#idxManual').checked=S.indexManual;$('#idxText').hidden=!S.indexManual;$('#idxText').value=S.indexText;if(fo&&fo.dataset&&fo.dataset.bind==='ops.layout'){const n=$('[data-bind="ops.layout"]');if(n)n.focus()}}
 function updateChips(){const sc=sections();$$('[data-chip]').forEach(el=>{const pg=S.pages.find(p=>p.uid===el.dataset.chip);if(!pg)return;el.textContent=!pg.on?'제외됨':(pageReady(pg,sc)?'':whyNot(pg,sc));const row=el.closest('.pgrow');if(row)row.classList.toggle('off',!pg.on)})}
 function buildCatalog(){
   const g={};Object.keys(CAT).forEach(k=>{(g[CAT[k].group]=g[CAT[k].group]||[]).push(k)});
@@ -1071,7 +1076,8 @@ $('#btnAddPage').onclick=()=>{
   if(def.builtin&&S.pages.some(p=>p.kind===k)){toast('이미 목록에 있어요. 체크해서 켤 수 있어요.');return}
   if(AUTO_KINDS.includes(k)&&S.pages.some(p=>p.kind===k)){toast('이미 목록에 있어요. 체크해서 켤 수 있어요.');return}
   const ref=[...S.pages].reverse().find(p=>p.section&&p.kind!=='note');
-  const pg=def.make(ref?ref.section:undefined);applyCaps(pg);S.pages.push(pg);renderPages();savePages();schedule();
+  const secIn=($('#addSec').value||'').trim();
+  const pg=def.make(secIn||(ref?ref.section:undefined));if(secIn)pg.section=secIn;applyCaps(pg);S.pages.push(pg);renderPages();savePages();schedule();
   toast('페이지를 추가했어요. 위·아래 버튼으로 순서를 바꿀 수 있어요.');
 };
 $('#idxManual').onchange=e=>{S.indexManual=e.target.checked;if(S.indexManual)S.indexText=S.autoIndex;renderPages();schedule()};

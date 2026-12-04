@@ -193,7 +193,7 @@ details.more>summary::before{content:'▸ ';color:var(--accent)}details.more[ope
 
   <details class="step" id="stepPages" open><summary><h2><span class="n">2</span>목차 · 페이지 구성 <small>② 목차 목록에서 선택 → 템플릿 추가 → 순서 변경</small></h2></summary>
     <div class="grid2" style="grid-template-columns:1fr auto;align-items:end;margin-bottom:10px"><label class="f" style="grid-column:1/-1"><span>① 용지 방향 선택 (가로형 / 세로형)</span><select class="sel" data-bind="meta.orient"><option value="landscape">가로형</option><option value="portrait">세로형</option></select></label>
-    <button class="btn sm ghost" id="btnApplyPreset" type="button">기본 구성으로 되돌리기</button></div>
+    <button class="btn sm ghost" id="btnApplyPreset" type="button">전체 비우기</button></div>
     <div id="pageList"></div>
     <div class="addrow" style="flex-wrap:wrap"><select id="addSec" aria-label="대분류 선택" style="flex:1 1 130px"></select><select id="addKind" aria-label="소분류(템플릿) 선택" style="flex:2 1 200px"></select><button class="btn sm" id="btnAddPage" type="button">항목 추가</button></div>
     <p class="hint" style="margin-top:6px">대분류 → 소분류를 고르면 해당 템플릿이 추가되고, 올린 엑셀·이미지가 자동으로 채워집니다. 엑셀은 A열 대분류, B열 소분류(C열에 양식 이름을 적으면 직접 지정).</p>
@@ -323,6 +323,7 @@ const LAYOUT_N={'1':1,'2':2,'2v':2,'3':3,'4':4,'5':5};
 const sec4='기업별 채용 통계',sec1='운영 결과',sec2='노출 현황',sec3='채용관 홍보';
 const imgPage=(sec,idx,layout,caps)=>{const p=mkPage('image',{section:sec,idx,layout,title:''});p._caps=caps;return p};
 function presetPages(kind){
+  return []; // 기본 구성은 비어 있음 — 목차 목록에서 직접 선택해 추가
   if(kind==='youth')return [mkPage('cover'),mkPage('index'),mkPage('ops',{section:sec1,idx:'개요 및 분석 결과\n기간별 운영 통계',parts:['overview','period']}),mkPage('yoy',{section:sec1,idx:'전년 동월 대비'}),mkPage('exp1',{section:sec2}),mkPage('exp2',{section:sec2}),mkPage('exp3',{section:sec2}),mkPage('promoA',{section:sec3}),mkPage('promoB',{section:sec3})];
   if(kind==='venture')return [mkPage('cover'),mkPage('index'),mkPage('ops',{section:sec1,idx:'개요 및 분석 결과\n기간별 운영 통계',parts:['overview','period']}),mkPage('lowApply',{section:sec4,idx:'지원자 미달 기업'}),mkPage('stats1',{section:sec4,idx:'기업 기준별 통계'}),mkPage('stats2',{section:sec4}),mkPage('stats3',{section:sec4}),mkPage('invite',{section:sec4,idx:'이직제안 사용 현황'}),mkPage('exp1',{section:sec2}),mkPage('exp2',{section:sec2}),mkPage('exp3',{section:sec2}),mkPage('promoA',{section:sec3}),mkPage('promoB',{section:sec3,on:false})];
   // single: 세로형 개별 채용관
@@ -1041,7 +1042,7 @@ $('#btnResetText').onclick=()=>{S.opsManual=false;schedule();$('#opsText').value
 $('#btnApplyPreset').onclick=()=>{
   const land=S.meta.orient!=='portrait';
   S.pages=presetPages(land?(S.co?'venture':'youth'):'single');S.pages.forEach(applyCaps);S.pagesTouched=false;ls.set('rb.pages','');
-  S.ops.layout=land?'period':'inflow';S.opsManual=false;S.indexManual=false;syncForm();schedule();toast('기본 구성으로 되돌렸어요.');
+  S.ops.layout=land?'period':'inflow';S.opsManual=false;S.indexManual=false;syncForm();schedule();toast('모든 페이지를 비웠어요.');
 };
 
 /* 기간별 표 */
@@ -1106,10 +1107,14 @@ CAT.ops={label:'운영 결과 · 개요 + 기간별 통계',group:'운영 결과
 CAT.opsOverview={label:'운영 결과 · 개요 및 분석 결과',group:'운영 결과',part:'overview'};
 CAT.opsInflow={label:'운영 결과 · 채용관 유입 분석',group:'운영 결과',part:'inflow'};
 CAT.opsPeriod={label:'운영 결과 · 기간별 운영 통계',group:'운영 결과',part:'period'};
+CAT.cover={label:'표지',group:'표지·목차',make:()=>mkPage('cover')};
+CAT.index={label:'목차(INDEX)',group:'표지·목차',make:()=>mkPage('index')};
 CAT.expo={label:'노출 현황 (방향에 맞는 캡처 페이지 세트)',group:'노출 현황',make:(sec)=>portrait()?[CAT.pcPlat.make(sec),CAT.pcHome.make(sec),CAT.pcRight.make(sec),CAT.mob3.make(sec)]:[mkPage('exp1',{section:sec}),mkPage('exp2',{section:sec}),mkPage('exp3',{section:sec})]};
 CAT.promoSet={label:'채용관 홍보 (발송 현황 + 완료 링크)',group:'채용관 홍보',make:(sec)=>portrait()?[mkPage('table',{section:sec,idx:'',data:'구분\t발송일\t발송 건수\n타겟메일\t\t\n푸쉬알림\t\t',lead:true}),CAT.promo.make(sec,'')]:[mkPage('promoA',{section:sec}),mkPage('promoB',{section:sec})]};
 CAT.bizStats={label:'기업별 채용 통계 (데이터 있으면 자동, 없으면 엑셀 별도 첨부)',group:'기업별 채용 통계',make:(sec)=>[mkPage('lowApply',{section:sec,idx:'지원자 미달 기업'}),mkPage('stats1',{section:sec,idx:'기업 기준별 통계'}),mkPage('stats2',{section:sec}),mkPage('stats3',{section:sec}),mkPage('invite',{section:sec,idx:'이직제안 사용 현황'}),mkPage('note',{section:sec,body:'엑셀 별도 첨부',when:'noco'})]};
 const defaultCatalog=()=>[
+  {sec:'표지·목차',name:'표지',tpl:'cover'},
+  {sec:'표지·목차',name:'목차',tpl:'index'},
   {sec:'운영 결과',name:'개요 및 분석 결과',tpl:'opsOverview'},
   {sec:'운영 결과',name:'채용관 유입 분석',tpl:'opsInflow'},
   {sec:'운영 결과',name:'신규 참여기업 현황',tpl:'newco'},
@@ -1141,9 +1146,9 @@ function addByTemplate(tpl,sec,name){
     const pg=mkPage('ops',{section:sec,idx:OPS_IDX[def.part],parts:[def.part]});S.pages.push(pg);
   }else{
     let made=def.make(sec,name);made=Array.isArray(made)?made:[made];
-    made=made.filter(pg=>!((['exp1','exp2','exp3','promoA','promoB',...AUTO_KINDS].includes(pg.kind))&&S.pages.some(q=>q.kind===pg.kind)));
+    made=made.filter(pg=>!((['cover','index','exp1','exp2','exp3','promoA','promoB',...AUTO_KINDS].includes(pg.kind))&&S.pages.some(q=>q.kind===pg.kind)));
     if(!made.length){toast('이미 목록에 있어요. 체크해서 켤 수 있어요.');return}
-    made.forEach(pg=>{if(sec)pg.section=sec;if(name&&tpl!=='thanks'&&made.length===1)pg.idx=name;if(name&&made.length>1&&!pg.idx)pg.idx='';applyCaps(pg);S.pages.push(pg)});
+    made.forEach(pg=>{if(sec)pg.section=sec;if(name&&tpl!=='thanks'&&made.length===1)pg.idx=name;if(name&&made.length>1&&!pg.idx)pg.idx='';applyCaps(pg);if(pg.kind==='cover')S.pages.unshift(pg);else if(pg.kind==='index'){const ci=S.pages.findIndex(q=>q.kind==='cover');S.pages.splice(ci+1,0,pg)}else S.pages.push(pg)});
   }
   renderPages();savePages();schedule();toast(`'${sec}${name?' › '+name:''}' 템플릿을 추가했어요.`);
 }

@@ -382,6 +382,10 @@ function exampleState(){
   };
 }
 let S=exampleState();
+/* 처음에는 예시 데이터 없이 비어 있는 상태로 시작 */
+(function(){S.mode='upload';S.rows=[];S.overview=[];S.files=[];S.mail=[{a:'',b:''}];S.push=[{a:'',b:''}];S.links=S.links.map(l=>({a:l.a,b:''}));
+  Object.assign(S.base,{companies:0,activeCo:0,promoCount:0,promoSheet:0,promoNew:0,promoOld:0});
+  Object.assign(S.ops,{excl1:'',excl2:'',promoShown:'',promoNote:'',makeTarget:'',makeNew:'',makeOld:'',makeNote:''})})();
 function pageCfg(p){return {parts:p.parts,when:p.when,kind:p.kind,section:p.section,idx:p.idx,on:p.on,layout:p.layout,cols:p.cols,lead:p.lead,body:p.kind==='note'?p.body:'',caps:p._caps||null}}
 function savePages(){S.pagesTouched=true;ls.set('rb.pages',JSON.stringify({touched:true,pages:S.pages.map(pageCfg)}))}
 function loadPages(){try{const j=JSON.parse(ls.get('rb.pages')||'null');if(!j||!Array.isArray(j.pages)||!j.pages.length)return;

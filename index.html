@@ -244,7 +244,8 @@ details.more>summary::before{content:'▸ ';color:var(--accent)}details.more[ope
 
   <div class="step">
     <h2><span class="n">6</span>노출 현황 <small>화면 캡처 · 비워두면 해당 페이지 제외</small></h2>
-    <label class="drop" id="cutDrop" tabindex="0" style="padding:14px 10px;margin-bottom:10px"><b>배너 컷이미지를 한 번에 올리기</b><span class="hint">파일명(예: AD_PC_공고중단배너, MO_플래티넘)을 보고 샘플 화면의 배너 자리에 자동 합성해요 · zip 가능</span><input type="file" id="cutIn" accept="image/*,.zip" multiple></label>
+    <label class="drop" id="cutDrop" tabindex="0" style="padding:14px 10px;margin-bottom:10px"><b>배너 컷이미지를 한 번에 올리기</b><span class="hint">파일명(예: AD_PC_공고중단배너, MO_플래티넘)을 보고 샘플 화면의 배너 자리에 자동 합성해요 · 폴더·zip 가능</span><input type="file" id="cutIn" accept="image/*,.zip" multiple></label>
+    <div style="margin:-4px 0 10px"><label class="btn sm" style="cursor:pointer">폴더째 선택<input type="file" id="cutDir" webkitdirectory directory multiple hidden></label> <span class="hint">폴더를 위 칸에 끌어놓아도 돼요 (하위 폴더·zip 포함)</span></div>
     <div id="cutMsg"></div>
     <p class="hint">화면 캡처는 칸을 눌러 고르거나, 끌어놓거나, 칸을 선택하고 붙여넣기(Ctrl+V)</p>
     <div class="grp">PC 1페이지</div><div class="slots" id="slotsPC1"></div>
@@ -1158,7 +1159,21 @@ async function expandZip(f){
   }catch(err){toast('압축 파일을 열지 못했어요: '+f.name)}
   return out;
 }
+async function readEntry(en,out){
+  if(en.isFile){await new Promise(r=>en.file(f=>{out.push(f);r()},()=>r()))}
+  else if(en.isDirectory){const rd=en.createReader();let batch;do{batch=await new Promise(r=>rd.readEntries(r,()=>r([])));for(const c of batch)await readEntry(c,out)}while(batch.length)}
+}
+async function filesFromDrop(dt){
+  const items=dt.items?Array.from(dt.items):[];
+  if(items.length&&items[0].webkitGetAsEntry){
+    const ens=items.map(i=>i.webkitGetAsEntry&&i.webkitGetAsEntry()).filter(Boolean),out=[];
+    for(const en of ens)await readEntry(en,out);
+    if(out.length)return out;
+  }
+  return Array.from(dt.files||[]);
+}
 async function handleCuts(fl){
+  fl=Array.from(fl).filter(f=>/\.(png|jpe?g|webp|zip)$/i.test(f.name));
   let list=[];
   for(const f of fl){if(/\.zip$/i.test(f.name))list.push(...await expandZip(f));else list.push(f)}
   const seen=new Set();list=list.filter(f=>{const k=f.name.normalize('NFC');if(/-min\.[a-z]+$/i.test(k)||seen.has(k))return false;seen.add(k);return true});
@@ -1185,14 +1200,15 @@ const cutDrop=$('#cutDrop');
 if(cutDrop){
   cutDrop.addEventListener('dragover',e=>{e.preventDefault();cutDrop.classList.add('over')});
   cutDrop.addEventListener('dragleave',()=>cutDrop.classList.remove('over'));
-  cutDrop.addEventListener('drop',e=>{e.preventDefault();cutDrop.classList.remove('over');handleCuts(Array.from(e.dataTransfer.files))});
+  cutDrop.addEventListener('drop',async e=>{e.preventDefault();cutDrop.classList.remove('over');handleCuts(await filesFromDrop(e.dataTransfer))});
+  const cd=$('#cutDir');if(cd)cd.addEventListener('change',e=>{handleCuts(Array.from(e.target.files));e.target.value=''});
   $('#cutIn').addEventListener('change',e=>{handleCuts(Array.from(e.target.files));e.target.value=''});
 }
 /* ================= 파일 업로드 ================= */
 const drop=$('#drop');
 drop.addEventListener('dragover',e=>{e.preventDefault();drop.classList.add('over')});
 drop.addEventListener('dragleave',()=>drop.classList.remove('over'));
-drop.addEventListener('drop',e=>{e.preventDefault();drop.classList.remove('over');addFiles(e.dataTransfer.files)});
+drop.addEventListener('drop',async e=>{e.preventDefault();drop.classList.remove('over');addFiles(await filesFromDrop(e.dataTransfer))});
 drop.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();$('#fileIn').click()}});
 $('#fileIn').addEventListener('change',e=>{addFiles(e.target.files);e.target.value=''});
 let warns=[];

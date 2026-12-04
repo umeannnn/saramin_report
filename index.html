@@ -385,7 +385,8 @@ let S=exampleState();
 /* 처음에는 예시 데이터 없이 비어 있는 상태로 시작 */
 (function(){S.mode='upload';S.rows=[];S.overview=[];S.files=[];S.mail=[{a:'',b:''}];S.push=[{a:'',b:''}];S.links=S.links.map(l=>({a:l.a,b:''}));
   Object.assign(S.base,{companies:0,activeCo:0,promoCount:0,promoSheet:0,promoNew:0,promoOld:0});
-  Object.assign(S.ops,{excl1:'',excl2:'',promoShown:'',promoNote:'',makeTarget:'',makeNew:'',makeOld:'',makeNote:''})})();
+  Object.assign(S.ops,{excl1:'',excl2:'',promoShown:'',promoNote:'',makeTarget:'',makeNew:'',makeOld:'',makeNote:'',program:''});
+  Object.assign(S.meta,{title:'',subtitle:'',client:'',issue:'',dept:'',logo:'none'})})();
 function pageCfg(p){return {parts:p.parts,when:p.when,kind:p.kind,section:p.section,idx:p.idx,on:p.on,layout:p.layout,cols:p.cols,lead:p.lead,body:p.kind==='note'?p.body:'',caps:p._caps||null}}
 function savePages(){S.pagesTouched=true;ls.set('rb.pages',JSON.stringify({touched:true,pages:S.pages.map(pageCfg)}))}
 function loadPages(){try{const j=JSON.parse(ls.get('rb.pages')||'null');if(!j||!Array.isArray(j.pages)||!j.pages.length)return;
@@ -676,7 +677,7 @@ function coverLockup(x,y,align,H){
   return out;
 }
 PG.cover=o=>{
-  const m=S.meta,sub=m.subtitle.trim()||`${m.month}월 운영보고서`,a=[];
+  const m=S.meta,sub=m.subtitle.trim()||(S.rows.length?`${m.month}월 운영보고서`:''),a=[];
   const left=m.coverLayout==='left';
   a.push({k:'img',src:A.swirl,x:0,y:DM.h-(DM.land?267:400),w:DM.land?136:204,h:DM.land?267:400});
   a.push({k:'img',src:A.logo_gray,x:DM.w-(DM.land?107:125),y:DM.land?10:16,w:97,h:Math.round(97/A.logo_ar)});
@@ -1208,7 +1209,7 @@ panel.addEventListener('dragleave',e=>{const s=e.target.closest('[data-slot]');i
 panel.addEventListener('drop',e=>{const s=e.target.closest('[data-slot]');if(s){e.preventDefault();s.classList.remove('over');setImage(s.dataset.slot,e.dataTransfer.files[0])}});
 panel.addEventListener('paste',e=>{const s=e.target.closest('[data-slot]');if(!s)return;const it=Array.from(e.clipboardData.items).find(i=>i.type.startsWith('image/'));if(it){e.preventDefault();setImage(s.dataset.slot,it.getAsFile())}});
 /* 표지 로고 */
-function renderLogo(){const L=S.meta.logo,c=(S.meta.client||'').trim();$('#logoState').textContent=(L&&L!=='default'&&L!=='none')?'업로드한 원청사 로고 × 사람인':c&&L!=='none'?`'${c}' 이름 × 사람인`:L==='default'?'기본(KOVA × 사람인)':'로고 없음'}
+function renderLogo(){const L=S.meta.logo,c=(S.meta.client||'').trim();$('#logoState').textContent=(L&&L!=='default'&&L!=='none')?'업로드한 원청사 로고 × 사람인':c?`'${c}' 이름 × 사람인`:L==='default'?'기본(KOVA × 사람인)':'로고 없음'}
 $('#logoFile').addEventListener('change',async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{const im=await readImage(f);S.meta.logo=im;renderLogo();schedule()}catch(err){toast(err.message)}});
 $('#logoDefault').onclick=()=>{S.meta.logo='default';renderLogo();schedule()};
 $('#logoNone').onclick=()=>{S.meta.logo='none';renderLogo();schedule()};

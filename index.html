@@ -196,7 +196,6 @@ details.more>summary::before{content:'▸ ';color:var(--accent)}details.more[ope
     <button class="btn sm ghost" id="btnApplyPreset" type="button">기본 구성으로 되돌리기</button></div>
     <div id="pageList"></div>
     <div class="addrow" style="flex-wrap:wrap"><select id="addSec" aria-label="대분류 선택" style="flex:1 1 130px"></select><select id="addKind" aria-label="소분류(템플릿) 선택" style="flex:2 1 200px"></select><button class="btn sm" id="btnAddPage" type="button">항목 추가</button></div>
-    <div class="addrow" style="flex-wrap:wrap;align-items:center"><label class="btn sm" style="cursor:pointer">목차 목록 엑셀 불러오기<input type="file" id="catFile" accept=".xlsx,.xls" hidden></label><button class="btn sm ghost" id="catTpl" type="button">엑셀 양식 받기</button><button class="btn sm ghost" id="catReset" type="button">기본 목록</button></div>
     <p class="hint" style="margin-top:6px">대분류 → 소분류를 고르면 해당 템플릿이 추가되고, 올린 엑셀·이미지가 자동으로 채워집니다. 엑셀은 A열 대분류, B열 소분류(C열에 양식 이름을 적으면 직접 지정).</p>
     <details class="nm" style="margin-top:8px"><summary>목록에 없는 항목을 직접 입력해서 추가</summary>
       <div class="grid2" style="margin-top:8px"><label class="f"><span>대분류</span><input type="text" id="manSec" placeholder="예: 운영 결과"></label><label class="f"><span>소분류 (없으면 비워두기)</span><input type="text" id="manName" placeholder="예: 월별 추이"></label>
@@ -1173,14 +1172,6 @@ async function importCatalog(f){
     toast(`목차 목록 ${out.length}개를 불러왔어요${unk?` (양식을 못 찾은 ${unk}개는 텍스트 페이지로 연결)`:''}.`);
   }catch(err){toast('목차 엑셀을 읽지 못했어요: '+err.message)}
 }
-$('#catFile').addEventListener('change',e=>{const f=e.target.files[0];e.target.value='';if(f)importCatalog(f)});
-$('#catReset').onclick=()=>{S.catalog=defaultCatalog();ls.set('rb.catalog2','');renderCatalog();toast('기본 목차 목록으로 되돌렸어요.')};
-$('#catTpl').onclick=()=>{
-  const ws=XLSX.utils.aoa_to_sheet([['대분류','소분류','양식']].concat(S.catalog.map(c=>[c.sec,c.name,CAT[c.tpl].label])));
-  const ws2=XLSX.utils.aoa_to_sheet([['사용할 수 있는 양식']].concat(Object.keys(CAT).map(k=>[CAT[k].label])));
-  const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'목차');XLSX.utils.book_append_sheet(wb,ws2,'양식 목록');
-  saveFile('목차 목록 양식.xlsx',new Blob([XLSX.write(wb,{type:'array',bookType:'xlsx'})],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));
-};
 S.indexManual=false;
 
 function renderSlots(){

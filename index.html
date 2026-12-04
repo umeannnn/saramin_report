@@ -635,7 +635,7 @@ function buildSlides(){
   S.autoIndex=L.map(l=>(l.lv3?'      ':l.sub?'   ':'')+l.t).join('\n');
   const lines=S.indexManual?S.indexText.split('\n').filter(l=>l.trim()).map(l=>{const sp=(l.match(/^\s*/)[0]).length;return {t:l.trim(),sub:sp>0,lv3:sp>=5}}):L;
   act.forEach(a=>{if(a.id==='index'||a.id==='cover')a.lines=lines});
-  return act;
+  return act.flatMap(a=>a.id==='ops'?expandOps(a):[a]);
 }
 const headT=o=>o.num?`${pad2(o.num)}. ${o.sec}`:(o.sec||'');
 const subT=(o,i,t)=>`${pad2((o.sub||1)+(i||0))}) ${t}`;
@@ -702,45 +702,59 @@ PG.index=o=>{
 };
 const INFLOW_NOTES=['PC/Mobile 채용관 방문자 수','공고 등록 계수','채용관을 통해 공고를 등록한 기업 수\n(사업자번호 기준)','PC/Mobile 공고 지원 횟수\n- 사람인 온라인 입사지원에 한하여 확인 가능 (이메일, 홈페이지, 전화, fax, 우편접수 확인불가)','월 합계 (PC+모바일)\nPC/Mobile 공고 조회 수'];
 const avgFmt=v=>{if(!Number.isFinite(v))return '-';return v<10?(Math.round(v*10)/10).toLocaleString('en-US'):Math.round(v).toLocaleString('en-US')};
+const clampN=(v,lo,hi)=>Math.max(lo,Math.min(hi,v));
+const chunks=(n,c1,c2)=>{if(n<=c1)return [[0,n]];c1=Math.max(1,c1);c2=Math.max(1,c2);const out=[[0,c1]],m=n-c1,pg=Math.ceil(m/c2),per=Math.ceil(m/pg);let st=c1;while(st<n){out.push([st,Math.min(n,st+per)]);st+=per}return out};
 const OPS_LABEL={overview:'개 요',inflow:'채용관 유입 분석',period:'기간별 운영 통계'};
 const OPS_IDX={overview:'개요 및 분석 결과',inflow:'채용관 유입 분석',period:'기간별 운영 통계'};
 const OPS_ORDER=['overview','inflow','period'];
 const opsParts=pg=>(pg.parts&&pg.parts.length?pg.parts:['overview',S.ops.layout==='inflow'?'inflow':'period']);
+const OGAP=()=>DM.land?6:20;
+/* 운영 결과의 표 하나를 그린다. y=라벨 위치, extra=남는 높이를 채우기 위해 늘릴 양, dry=높이만 측정 */
+function opsPart(pt,o,y,extra,i,dry){
+  const a=[],r=lastRow()||{},cw=DM.cw,x=DM.x0,LW=DM.land?245:164,fs1=DM.land?13:12,inflowMode=S.ops.layout==='inflow',ty=y+28;
+  a.push(lbl(subT(o,i,OPS_LABEL[pt]+(o.cont&&i===0?' (계속)':'')),y));let h=0,cap=0;
+  if(pt==='overview'){
+    const lines=S.opsText.split('\n'),tt=targetText(),pT='- '+periodText();
+    const r1=[[TH('',{h:1,fill:BLUE}),TH('',{fill:BLUE})]],rh1=[22];
+    const rowP=Math.max(28,rowFor(pT,cw-LW,fs1,28)),rowT=Math.max(28,rowFor('- '+tt,cw-LW,fs1,28));
+    const rowA0=Math.max(DM.land?136:117,Math.round(lines.reduce((s,l)=>s+estLines(l,cw-LW,fs1),0)*fs1*1.5+16)),rowA=rowA0+Math.min(extra||0,140);cap=140;
+    r1.push([TL('기 간'),cell(pT,{al:'left'})]);rh1.push(rowP);
+    r1.push([TL('대 상'),cell('- '+tt,{al:'left'})]);rh1.push(rowT);
+    r1.push([TL(inflowMode?'채용현황\n분석 결과':'분 석\n결 과'),cell(lines,{al:'left',va:'top',pt:2})]);rh1.push(rowA);
+    const t1=tbl(x,ty,[LW,cw-LW],r1,rh1,{fs:fs1});a.push(t1);h=th(t1);
+  }else if(pt==='inflow'){
+    const d=daysOf(),v=toNum(r.visitors),ap=toNum(r.applies),vw=toNum(r.views),ls_=toNum(r.listings);
+    const cws=DM.land?[200,150,130,cw-480]:[163,124,124,cw-411];
+    const rows=[[TH('구 분'),TH(periodHdr()),TH('일 평균'),TH('비 고')]];
+    const defs=[['채용관 순 방문자 수\n(Unique Visitor)',v,'명'],['노출 공고 수',ls_,'건'],['채용진행 기업 수',S.base.activeCo,'개사'],['입사 지원 수',ap,'건'],['공고 조회 수',vw,'건']];
+    defs.forEach(([n,val,u],k)=>rows.push([TL(n),cell(Number.isFinite(toNum(val))?`${fmt(val)} ${u}`:'-',{b:1}),cell(Number.isFinite(toNum(val))?`${avgFmt(toNum(val)/d)} ${u}`:'-'),cell(INFLOW_NOTES[k],{al:'left',fs:DM.land?11:10})]));
+    const add=Math.min(extra||0,90)/5;cap=90;
+    const rhs=[DM.land?36:39].concat([0,1,2,3,4].map(k=>Math.max(DM.land?46:80,rowFor(INFLOW_NOTES[k],cws[3],DM.land?11:10,0)+(DM.land?8:0))+add));
+    const t=tbl(x,ty,cws,rows,rhs,{fs:fs1});a.push(t);h=th(t);
+  }else{
+    const k=cw/983,cws=[119,96,96,96,96,80,80,80,80,80,80].map(w=>Math.round(w*k));cws[10]+=cw-sum(cws);
+    const n=S.rows.length,rh=dry?24:clampN(Math.floor((DM.bot-(ty+117)-4)/Math.max(n,1)),24,44);
+    const rows=[[TH('기 간',{rs:3}),TH('방문자 수',{rs:3}),TH('노출 공고 수',{rs:3}),TH('입사 지원 수',{rs:3}),TH('공고 조회 수',{rs:3}),TH('채용 실적',{cs:6})],
+      [TH('채용실적\n입력\n기업 수',{rs:2}),TH('채용실적\n입력\n공고 수',{rs:2}),TH('경 력',{cs:2}),TH('신 입',{cs:2})],
+      [TH('계획'),TH('합격'),TH('계획'),TH('합격')]];
+    S.rows.forEach((q,ii)=>rows.push([cell(q.label,{b:1,al:'center'})].concat([q.visitors,q.listings,q.applies,q.views,q.hc,q.hp,q.cPlan,q.cPass,q.nPlan,q.nPass].map(v=>cell(fmt(v),{al:'right'}))).map(c=>Object.assign(c,{last:ii===n-1}))));
+    const t=tbl(x,ty,cws,rows,[39,39,39].concat(S.rows.map(()=>rh)),{fs:DM.land?13:11,style:'pe'});a.push(t);h=th(t);
+  }
+  return {a,h:28+h,cap};
+}
 PG.ops=o=>{
-  const a=hdrP(headT(o)),parts=opsParts(o.pg),r=lastRow()||{},cw=DM.cw,x=DM.x0,LW=DM.land?245:164,fs1=DM.land?13:12;
-  const inflowMode=S.ops.layout==='inflow';
-  let y=DM.cy;
+  const a=hdrP(headT(o)),parts=o.parts||opsParts(o.pg);let y=DM.cy;
   parts.forEach((pt,i)=>{
-    a.push(lbl(subT(o,i,OPS_LABEL[pt]),y));const ty=y+28;let h=0;
-    if(pt==='overview'){
-      const lines=S.opsText.split('\n'),tt=targetText(),pT='- '+periodText();
-      const r1=[[TH('',{h:1,fill:BLUE}),TH('',{fill:BLUE})]],rh1=[22];
-      const rowP=Math.max(28,rowFor(pT,cw-LW,fs1,28)),rowT=Math.max(28,rowFor('- '+tt,cw-LW,fs1,28)),rowA=Math.max(DM.land?136:117,Math.round(lines.reduce((s,l)=>s+estLines(l,cw-LW,fs1),0)*fs1*1.5+16));
-      r1.push([TL('기 간'),cell(pT,{al:'left'})]);rh1.push(rowP);
-      r1.push([TL('대 상'),cell('- '+tt,{al:'left'})]);rh1.push(rowT);
-      r1.push([TL(inflowMode?'채용현황\n분석 결과':'분 석\n결 과'),cell(lines,{al:'left',va:'top',pt:2})]);rh1.push(rowA);
-      const t1=tbl(x,ty,[LW,cw-LW],r1,rh1,{fs:fs1});a.push(t1);h=th(t1);
-    }else if(pt==='inflow'){
-      const d=daysOf(),v=toNum(r.visitors),ap=toNum(r.applies),vw=toNum(r.views),ls_=toNum(r.listings);
-      const cws=DM.land?[200,150,130,cw-480]:[163,124,124,cw-411];
-      const rows=[[TH('구 분'),TH(periodHdr()),TH('일 평균'),TH('비 고')]];
-      const defs=[['채용관 순 방문자 수\n(Unique Visitor)',v,'명'],['노출 공고 수',ls_,'건'],['채용진행 기업 수',S.base.activeCo,'개사'],['입사 지원 수',ap,'건'],['공고 조회 수',vw,'건']];
-      defs.forEach(([n,val,u],k)=>rows.push([TL(n),cell(Number.isFinite(toNum(val))?`${fmt(val)} ${u}`:'-',{b:1}),cell(Number.isFinite(toNum(val))?`${avgFmt(toNum(val)/d)} ${u}`:'-'),cell(INFLOW_NOTES[k],{al:'left',fs:DM.land?11:10})]));
-      const rhs=[DM.land?36:39].concat([0,1,2,3,4].map(k=>Math.max(DM.land?46:80,rowFor(INFLOW_NOTES[k],cws[3],DM.land?11:10,0)+(DM.land?8:0))));
-      const t=tbl(x,ty,cws,rows,rhs,{fs:fs1});a.push(t);h=th(t);
-    }else{
-      const k=cw/983,cws=[119,96,96,96,96,80,80,80,80,80,80].map(w=>Math.round(w*k));cws[10]+=cw-sum(cws);
-      const n=S.rows.length,rh=Math.max(24,Math.min(42,Math.floor((DM.bot-(ty+117)-8)/Math.max(n,1))));
-      const rows=[[TH('기 간',{rs:3}),TH('방문자 수',{rs:3}),TH('노출 공고 수',{rs:3}),TH('입사 지원 수',{rs:3}),TH('공고 조회 수',{rs:3}),TH('채용 실적',{cs:6})],
-        [TH('채용실적\n입력\n기업 수',{rs:2}),TH('채용실적\n입력\n공고 수',{rs:2}),TH('경 력',{cs:2}),TH('신 입',{cs:2})],
-        [TH('계획'),TH('합격'),TH('계획'),TH('합격')]];
-      S.rows.forEach((q,ii)=>rows.push([cell(q.label,{b:1,al:'center'})].concat([q.visitors,q.listings,q.applies,q.views,q.hc,q.hp,q.cPlan,q.cPass,q.nPlan,q.nPass].map(v=>cell(fmt(v),{al:'right'}))).map(c=>Object.assign(c,{last:ii===n-1}))));
-      const t=tbl(x,ty,cws,rows,[39,39,39].concat(S.rows.map(()=>rh)),{fs:DM.land?13:11,style:'pe'});a.push(t);h=th(t);
-    }
-    y=ty+h+(DM.land?6:20);
+    const dry=opsPart(pt,o,y,0,i,true),last=i===parts.length-1,extra=last?Math.max(0,Math.min(dry.cap,DM.bot-(y+dry.h))):0;
+    const r=opsPart(pt,o,y,extra,i,false);a.push(...r.a);y+=r.h+OGAP();
   });
   return a;
 };
+function expandOps(d){
+  const parts=opsParts(d.pg),pages=[];let cur=[],y=DM.cy;
+  parts.forEach(pt=>{const h=opsPart(pt,d,0,0,0,true).h;if(cur.length&&y+h>DM.bot){pages.push(cur);cur=[];y=DM.cy}cur.push(pt);y+=h+OGAP()});pages.push(cur);
+  let off=0;return pages.map((ps,k)=>{const r=Object.assign({},d,{parts:ps,sub:d.sub+off,cont:k>0});off+=ps.length;return r});
+}
 const YL=[['y25','2025년'],['y26','2026년'],['diff','작년 대비'],['rate','증감률']];
 const yoyCell=(k,v)=>!Number.isFinite(v)?'-':k==='rate'?pct(v):k==='diff'?sgn(v):fmt(v);
 PG.yoy=o=>{
@@ -798,10 +812,8 @@ PG.text=o=>{
 PG.note=o=>{
   const closing=!o.pg.section;
   if(closing){
-    const a=[{k:'img',src:A.swirl,x:0,y:DM.h-(DM.land?267:400),w:DM.land?136:204,h:DM.land?267:400},{k:'img',src:A.logo_gray,x:DM.w-(DM.land?107:125),y:DM.land?10:16,w:97,h:Math.round(97/A.logo_ar)}];
-    a.push({k:'text',x:40,y:DM.h/2-70,w:DM.w-80,h:90,t:o.pg.body,fs:DM.land?46:40,b:1,ff:'t',al:'center',va:'middle'});
-    const lw=150,lh=Math.round(lw/A.logo_ar);a.push({k:'img',src:A.logo_blue,x:(DM.w-lw)/2,y:DM.h/2+50,w:lw,h:lh});
-    return a;
+    const lw=DM.land?260:240,lh=Math.round(lw/A.logo_ar);
+    return [{k:'img',src:A.logo_blue,x:(DM.w-lw)/2,y:(DM.h-lh)/2,w:lw,h:lh}];
   }
   const a=hdrP(headT(o)),bw=Math.min(DM.cw-80,560),bh=DM.land?190:210,bx=(DM.w-bw)/2,by=(DM.cy+DM.bot)/2-bh/2;
   a.push({k:'rect',x:bx,y:by,w:bw,h:bh,fill:'F3F6FE'});a.push({k:'rect',x:bx,y:by,w:6,h:bh,fill:BLUE});
@@ -1007,7 +1019,7 @@ document.addEventListener('input',e=>{
     if(b==='meta.orient')onOrientChange();
     if(/^period\./.test(b)){S.opsManual=false;relabelRows()}
     schedule();return}
-  if(el.dataset.part){const pg=S.pages.find(x=>x.uid===el.dataset.pg);if(pg){const cur=new Set(opsParts(pg));if(el.checked)cur.add(el.dataset.part);else cur.delete(el.dataset.part);if(!cur.size)cur.add(el.dataset.part);pg.parts=OPS_ORDER.filter(k=>cur.has(k));pg.idx=pg.parts.map(k=>OPS_IDX[k]).join('\n');S.opsManual=false;renderPages();savePages();schedule()}return}
+  if(el.dataset.part){const pg=S.pages.find(x=>x.uid===el.dataset.pg);if(pg){const cur=new Set(opsParts(pg));if(el.checked)cur.add(el.dataset.part);else cur.delete(el.dataset.part);if(!cur.size)cur.add(el.dataset.part);pg.parts=(pg.parts||opsParts(pg)).filter(k=>cur.has(k)).concat(OPS_ORDER.filter(k=>cur.has(k)&&!(pg.parts||opsParts(pg)).includes(k)));pg.idx=pg.parts.map(k=>OPS_IDX[k]).join('\n');S.opsManual=false;renderPages();savePages();schedule()}return}
   if(el.dataset.pg){const pg=S.pages.find(x=>x.uid===el.dataset.pg);if(pg){pg[el.dataset.pk]=el.type==='checkbox'?el.checked:el.value;if(['layout','kind'].includes(el.dataset.pk))renderPages();savePages();schedule()}return}
   if(el.id==='opsText'){S.opsManual=true;S.opsText=el.value;schedule();return}
   if(el.dataset.row){const r=S.rows.find(x=>x.id==el.dataset.row);if(r){r[el.dataset.k]=el.value;if(el.dataset.k==='label'){r.end=null;r.autoLabel=false}S.opsManual=false;schedule()}return}
@@ -1034,6 +1046,7 @@ function renderRows(){
 $('#btnAddRow').onclick=()=>{const last=lastRow();const nr=mkRow({label:''});S.rows.splice(Math.max(0,S.rows.length-(last?1:0)),0,nr);if(!last)S.rows.push(nr);renderRows();schedule()};
 document.addEventListener('click',e=>{
   const d=e.target.closest('[data-delrow]');if(d){S.rows=S.rows.filter(r=>r.id!=d.dataset.delrow);if(S.rows.length===0)S.rows=[mkRow({})];S.opsManual=false;renderRows();schedule();return}
+  const pm=e.target.closest('[data-partmv]');if(pm){const pg=S.pages.find(x=>x.uid===pm.dataset.pg2);if(pg){const ps=opsParts(pg).slice(),i=ps.indexOf(pm.dataset.part2),j=i+(+pm.dataset.partmv);if(i>=0&&j>=0&&j<ps.length){[ps[i],ps[j]]=[ps[j],ps[i]];pg.parts=ps;pg.idx=ps.map(k=>OPS_IDX[k]).join('\n');S.opsManual=false;renderPages();savePages();schedule()}}return}
   const mv=e.target.closest('[data-pgmove]');if(mv){const u=mv.closest('[data-uid]').dataset.uid,i=S.pages.findIndex(p=>p.uid===u),j=i+(+mv.dataset.pgmove);if(j>=0&&j<S.pages.length){const t=S.pages[i];S.pages[i]=S.pages[j];S.pages[j]=t;renderPages();savePages();schedule()}return}
   const pd=e.target.closest('[data-pgdel]');if(pd){const u=pd.closest('[data-uid]').dataset.uid;S.pages=S.pages.filter(p=>p.uid!==u);renderPages();savePages();schedule();return}
   const a=e.target.closest('[data-add]');if(a){const k=a.dataset.add;if(k==='link')S.links.push({a:'',b:''});else S[k].push({a:'',b:''});renderLists();schedule();return}
@@ -1070,7 +1083,7 @@ function pageRow(pg){
     if(pg.kind==='image'){const L=pg.layout||'2',n=LAYOUT_N[L]||2;
       ed+=`<label class="f"><span>배치</span><select data-pg="${u}" data-pk="layout" class="sel">${Object.keys(LAYOUT_LABEL).map(k=>`<option value="${k}" ${L===k?'selected':''}>${LAYOUT_LABEL[k]}</option>`).join('')}</select></label><div class="slots" style="grid-template-columns:repeat(${Math.min(n,3)},minmax(0,1fr))">${Array.from({length:n},(_,i)=>slotHTML(u+'_'+i,true)).join('')}</div>`}
   }
-  if(pg.kind==='ops'){const ps=opsParts(pg);ed+=`<div class="f"><span>이 페이지에 넣을 표 (체크한 순서대로 목차에도 반영)</span><div style="display:flex;gap:12px;flex-wrap:wrap">${OPS_ORDER.map(k=>`<label class="chk"><input type="checkbox" data-part="${k}" data-pg="${u}" ${ps.includes(k)?'checked':''}><span>${OPS_LABEL[k]==='개 요'?'개요 및 분석 결과':OPS_LABEL[k]}</span></label>`).join('')}</div></div>`}
+  if(pg.kind==='ops'){const ps=opsParts(pg),all=ps.concat(OPS_ORDER.filter(k=>!ps.includes(k)));ed+=`<div class="f"><span>이 페이지에 넣을 표 (↑↓로 순서 조정, 목차에도 반영)</span><div style="display:flex;flex-direction:column;gap:4px">${all.map(k=>`<div style="display:flex;align-items:center;gap:6px"><label class="chk"><input type="checkbox" data-part="${k}" data-pg="${u}" ${ps.includes(k)?'checked':''}><span>${OPS_IDX[k]}</span></label>${ps.includes(k)?`<button class="x" type="button" data-partmv="-1" data-part2="${k}" data-pg2="${u}">↑</button><button class="x" type="button" data-partmv="1" data-part2="${k}" data-pg2="${u}">↓</button>`:''}</div>`).join('')}</div></div>`}
   return `<div class="pgrow ${pg.on?'':'off'}" data-uid="${u}"><div class="pghead"><input type="checkbox" data-pg="${u}" data-pk="on" ${pg.on?'checked':''} aria-label="${esc(name)} 포함"><b>${esc(name)}</b><span class="chip" data-chip="${u}"></span><span class="sp"></span>
     <button class="x" type="button" data-pgmove="-1" title="위로" aria-label="위로">↑</button><button class="x" type="button" data-pgmove="1" title="아래로" aria-label="아래로">↓</button>${custom||!fixed?`<button class="x" type="button" data-pgdel title="목록에서 삭제" aria-label="삭제">×</button>`:''}</div>
     ${fixed?'':`<details class="nm"><summary>목차에 표시되는 이름 <span class="hint">${esc(pg.section||'(번호 없음)')} › ${esc((pg.idx||'').split('\n').filter(Boolean).join(' / ')||'-')}</span></summary><div class="grid2">${f('section','대분류',pg.section)}${f('idx','소구분 (줄마다 하나, 공백 2칸이나 "- "는 한 단계 더 안쪽)',pg.idx,'ta')}</div></details>`}${ed}</div>`;
@@ -1117,7 +1130,7 @@ function addByTemplate(tpl,sec,name){
   const def=CAT[tpl];if(!def)return;
   if(def.part){ // 개요/유입/기간별 표는 같은 대분류의 운영 결과 페이지에 합쳐 넣는다
     const host=[...S.pages].reverse().find(p=>p.kind==='ops'&&(p.section||'')===sec&&!opsParts(p).includes(def.part)&&p.on);
-    if(host){host.parts=OPS_ORDER.filter(k=>k===def.part||opsParts(host).includes(k));host.idx=host.parts.map(k=>OPS_IDX[k]).join('\n');
+    if(host){host.parts=opsParts(host).concat(opsParts(host).includes(def.part)?[]:[def.part]);host.idx=host.parts.map(k=>OPS_IDX[k]).join('\n');
       S.pages.forEach(applyCaps);renderPages();savePages();schedule();toast(`'${sec} › ${name||OPS_IDX[def.part]}' 표를 운영 결과 페이지에 넣었어요.`);return}
     const pg=mkPage('ops',{section:sec,idx:OPS_IDX[def.part],parts:[def.part]});S.pages.push(pg);
   }else{
@@ -1431,6 +1444,12 @@ window.__rb={get S(){return S},handleCuts,cutKeys,parseWorkbook,addFiles,buildSl
 buildCatalog();syncForm();renderPreview();
 })();
 
+/* 페이지 드래그로 순서 변경 */
+(function(){const L=document.getElementById('pageList');if(!L)return;let drag=null;
+  L.addEventListener('mousedown',e=>{const h=e.target.closest('.pghead');const ok=h&&!e.target.closest('input,button,textarea,select,label');L.querySelectorAll('.pgrow').forEach(r=>r.draggable=false);if(ok)h.closest('.pgrow').draggable=true});
+  L.addEventListener('dragstart',e=>{const r=e.target.closest&&e.target.closest('.pgrow');if(!r)return;drag=r.dataset.uid;try{e.dataTransfer.setData('text/plain',drag);e.dataTransfer.effectAllowed='move'}catch(_){}});
+  L.addEventListener('dragover',e=>{if(drag){e.preventDefault();const r=e.target.closest('.pgrow');L.querySelectorAll('.pgrow').forEach(x=>x.style.outline='');if(r&&r.dataset.uid!==drag)r.style.outline='2px solid #2D6BFF'}});
+  L.addEventListener('drop',e=>{if(!drag)return;e.preventDefault();const r=e.target.closest('.pgrow');if(r&&r.dataset.uid!==drag){const i=S.pages.findIndex(p=>p.uid===drag),pg=S.pages.splice(i,1)[0],j=S.pages.findIndex(p=>p.uid===r.dataset.uid);S.pages.splice(i<=j?j+1:j,0,pg);renderPages();savePages();schedule()}drag=null});
+  L.addEventListener('dragend',()=>{drag=null;L.querySelectorAll('.pgrow').forEach(x=>{x.style.outline='';x.draggable=false})});
+})();
 </script>
-
-</body></html>
